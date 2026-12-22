@@ -65,7 +65,13 @@ async function run(){
  await new Promise(r=>setTimeout(r,150))
  await b2.call('leave');assert.equal((await a.next()).rating,1016)
  a.ws.close();b2.ws.close()
- server.kill();await require('node:events').once(server,'exit');await start()
+ server.kill();await require('node:events').once(server,'exit');
+ const {copy}=require('./storage.cjs')
+ await copy(tmp+'/db',tmp+'/backup')
+ await assert.rejects(copy(tmp+'/db',tmp+'/backup'),{code:'EEXIST'})
+ fs.renameSync(tmp+'/db',tmp+'/original')
+ await copy(tmp+'/backup',tmp+'/db')
+ await start()
  const c=await client(acc.session)
  assert.equal(c.hello.name,'Alpha')
  const stats=await c.call('stats')
@@ -75,7 +81,7 @@ async function run(){
  assert.equal((await d.call('login',{...creds,password:'invalid_password'})).type,'notice')
  assert.equal((await d.call('login',creds)).rating,1016)
  d.ws.close();c.ws.close()
- console.log('Private room, preview, rematch, reconnect, stale input, rank gate, forfeit, restart, sessions, history, leaderboard and login passed')
+ console.log('Private room, preview, rematch, reconnect, stale input, rank gate, forfeit, backup, restore, restart, sessions, history, leaderboard and login passed')
 }
 const timeout=setTimeout(()=>{server?.kill();process.exit(1)},30000)
 run().finally(()=>{clearTimeout(timeout);server?.kill();fs.rmSync(tmp,{recursive:true,force:true})})
