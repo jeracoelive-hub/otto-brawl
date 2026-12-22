@@ -38,4 +38,6 @@ edit("function connect(){",`function releaseOnline(){
 addEventListener('blur',releaseOnline)
 document.addEventListener('visibilitychange',()=>{if(document.hidden){I.bindings.flush();releaseOnline()}})
 function connect(){`)
+edit("keys=cpu||dummy?'ENTER':p?'K':'F'","keys=S.mode==='pvp'?I.bindings.label(I.MAP[p].light[0]):'ENTER'")
+edit("'A / D　 SELECT　　　 ENTER　 LOCK'","'← / →　 SELECT　　　 ENTER　 LOCK'")
 fs.writeFileSync('OTTO_BRAWL_ARENA.html',html)
