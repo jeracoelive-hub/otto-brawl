@@ -96,3 +96,9 @@
 #labMoves tbody tr{pointer-events:auto;cursor:pointer}
 #labMoves tbody tr:hover{outline:2px solid #90fdee}
 #ui #keyStudio [hidden]{display:none!important}
+#ui .matchup{position:absolute;bottom:calc(12px + var(--dy));left:calc(36px + var(--dx));font:bold 15px Arial;background:#08071edd;color:#fff;white-space:pre;padding:7px 10px}
+#ui .b .matchup{left:auto;right:calc(36px + var(--dx))}
+#ui #labMoves{top:125px;padding:12px 18px}
+#ui #labMoves td,#ui #labMoves th{padding:3px 8px;font-size:16px;line-height:19px}
+#ui #labMoves tr.current>*{color:#100e22;background:#ffd348}
+#ui #labMoves:not([hidden])~#labhelp{display:none}

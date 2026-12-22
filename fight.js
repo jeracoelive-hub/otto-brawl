@@ -72,7 +72,7 @@
   class Fight extends Phaser.Scene {
     constructor() { super('Fight'); }
     create() {
-      this.M = G.Match.create(S.ids.slice(),S.target||C.rules.roundsToWin,S.arena); this.acc = 0; this.paused = false; this.debug = false; this.tickNo = 0; this.manual = false;
+      G.Bench?.start();this.M = G.Match.create(S.ids.slice(),S.target||C.rules.roundsToWin,S.arena); this.acc = 0; this.paused = false; this.debug = false; this.tickNo = 0; this.manual = false;
       this.networkDebug=new URLSearchParams(location.search).has('netstats')
       this.projection=S.mode==='online'&&Arena.custom&&new URLSearchParams(location.search).get('predict')==='1'?new Prediction(Arena.slot):null
       this.ahead=0;this.awaitSync=false;this.pendingEdges={}
@@ -87,7 +87,7 @@
  if(S.mode==='train'){
  const drill=e=>{if(this.paused||e.repeat)return
  if(e.code==='Digit1'&&e.shiftKey&&!this.take){
-  this.route=!this.route;this.lesson=null;this.playback=this.rec=false;this.resetDrill();return
+  G.Input.bindings.flush();this.route=!this.route;this.lesson=null;this.playback=this.rec=false;this.resetDrill();return
  }
  if(e.code==='Digit1'){if(this.take)this.restoreTake();else this.resetDrill()}
  if(e.code==='F2'){e.preventDefault();this.manual=!this.manual;this.acc=0}
@@ -101,6 +101,20 @@
 
  if(e.code==='Digit4')this.M.fighters[1].damage+=25
  if(e.code==='Digit5'&&!this.take){this.route=false;this.resetDrill();let a=this.M.fighters[0];a.x=a.platforms[0].x+a.platforms[0].w+6;a.y=309;a.ground=false;a.state='air';a.jumps=0;a.vy=.5;a.wall=-1;a.wallTime=1;a.dir=-1}
+ if(e.code==='Digit2'&&e.shiftKey){
+   G.Input.bindings.flush()
+   try{
+    const clip=JSON.parse(localStorage.getItem('otto.lastRound'))
+    const r=Timeline.rewind(clip)
+    const check=Timeline.restore(Timeline.snapshot(r.m))
+    for(const row of r.frames)Match.step(check,row,[])
+    if(Timeline.checksum(check)!==clip.final)throw Error()
+    S.arena=r.m.arena;S.ids=r.m.ids;S.target=r.m.target
+    S.practice={clip,slot:check.wins[0]>r.m.wins[0]?1:0}
+    this.scene.restart()
+   }catch{this.scene.get('Hud').shout(0,'NO COMPATIBLE REPLAY')}
+   return
+ }
  if(e.code==='Digit2'){this.guardBot=!this.guardBot;this.scene.get('Hud').shout(1,this.guardBot?'GUARD':'IDLE')}
  if(e.code==='Digit3')this.M.fighters[0].meter=100}
  addEventListener('keydown',drill);this.events.once('shutdown',()=>removeEventListener('keydown',drill))
@@ -158,17 +172,17 @@
       return [a, this.ai ? G.AI.think(this.ai, this.M.fighters[1], this.M.fighters[0]) : G.Input.player(1)];
     }
     resetDrill(){
-     this.M=G.Match.create(S.ids.slice(),S.target||C.rules.roundsToWin,S.arena);this.M.phase='fight';this.M.fighters.forEach(f=>{f.spawn=0;f.meter=100})
+     this.history=[];this.M=G.Match.create(S.ids.slice(),S.target||C.rules.roundsToWin,S.arena);this.M.phase='fight';this.M.fighters.forEach(f=>{f.spawn=0;f.meter=100})
      if(this.route){Routes.setup(this.M);this.routeFrame=0;this.verdict='';this.guarded=false}
      this.camera.update(this.M.fighters,true)
     }
     tick(inputs) {
-      this.tickNo++;const frozen=this.M.hitstop>0;
+      G.Bench?.tick();this.tickNo++;const frozen=this.M.hitstop>0;
       const events = [], round = this.M.round;
       const fs=this.M.fighters,before=fs.map(f=>f.damage),live=this.M.phase==='fight'
       if(S.mode==='train'&&live){
  this.M.clock=5941
- if(this.tech&&!frozen){
+ if(this.tech&&!frozen&&!this.take){
   const a=fs[0],dir=Number(!!inputs[0].right)-Number(!!inputs[0].left)
   if(a.state==='down'&&!a.ground&&a.t<8)a.vx+=.06*dir
   if(a.state==='down'&&a.ground&&a.t>0&&a.stun===1)a.vx=2.5*dir
@@ -199,10 +213,10 @@
       const hud = this.scene.get('Hud'), A = G.Audio8, f = e.f;
       if(this.route&&!this.verdict){
        if(e.type==='blocked'&&f.slot===0)this.guarded=true
-       if(e.type==='hit'&&f.slot===0)this.verdict='Caught • 1 to retry'
+       if(e.type==='hit'&&f.slot===0)this.verdict='Caught'
        if(e.type==='hit'&&f.slot===1){
         const start={joey:28,nick:26,landon:35,logan:98}[S.ids[1]]
-        this.verdict=this.routeFrame>start&&(S.ids[1]!=='nick'||this.guarded)?'Clean response! • 1 to retry':'Early hit • Try the counter instead'
+        this.verdict=this.routeFrame>start&&(S.ids[1]!=='nick'||this.guarded)?'Clean response!':'Early hit • Try the counter instead'
        }
       }
       if(e.type==='hit'){
@@ -298,6 +312,7 @@
       this.render();
     }
     render() {
+      if(this.M.phase==='fight'&&!this.paused)G.Bench?.draw()
       const g = this.gfx; g.clear();
       const view=this.projection?.view
       const display=view?.phase==='fight'&&this.M.phase==='fight'?view:this.M

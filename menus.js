@@ -284,7 +284,11 @@ function hub(menu,screen){
  }
  menu.show(k==='settings'?'options':k)
  }
- const field=$('input');if(field&&N.invite)field.value=N.invite.code
+ const field=$('input');if(field&&N.invite){
+   field.value=N.invite.code
+   for(const k of ['arena','wins','host','pvp'])$('[data-go="'+k+'"]')?.remove()
+   field.readOnly=true
+ }
  if(field)field.onkeydown=e=>{if(e.repeat)return;if(e.key==='Enter')action('join');if(e.key==='Escape')field.blur()}
  const buttons=all('.hub button')
  let cur
@@ -298,7 +302,7 @@ function hub(menu,screen){
  if(m.ok&&!m.left&&!m.right&&!m.up&&!m.down)return cur.click()
  let dx=+m.right- +m.left,dy=+m.down- +m.up
  if(!dx&&!dy)return
- const pos=b=>[b.offsetLeft+b.offsetWidth/2,b.offsetTop+b.offsetHeight/2]
+ const pos=b=>{const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}
  const [x,y]=pos(cur)
  let score=Infinity,to
  for(const b of buttons){const [u,v]=pos(b),d=(u-x)*dx+(v-y)*dy,cross=Math.abs((u-x)*dy-(v-y)*dx)
@@ -309,7 +313,7 @@ function hub(menu,screen){
 
 class Menu extends Phaser.Scene{
  constructor(){super('Menu')}
- create(){this.show(this.startScreen||(N.invite?'custom':'title'));this.startScreen=null;G.loaded()}
+ create(){this.show(this.startScreen||(N.invite?'custom':'title'));this.startScreen=null;G.loaded();G.Bench?.lobby()}
  show(screen){
  A.panel(screen);this.screen=screen;this.list=null
  const back=()=>this.show('title')
@@ -330,16 +334,25 @@ class Menu extends Phaser.Scene{
  if(screen==='vs'){
  let [a,b]=S.ids
  page(S.ids.map((id,p)=>'<article style="'+style(id)+'"><div class="hero portrait '+((ids.indexOf(id)>=2)!==!!p?'mirror':'')+'"></div><div class="caption"><h1>'+name(id)+'</h1>'+titles[ids.indexOf(id)].toUpperCase()+'</div></article>').join('')+'<div class="line"></div><div class="display vs">VS</div>','versus')
- this.until=this.time.now+(S.reduce?500:2100);$('.versus').onclick=()=>this.startFight();A.play('versus')
+ this.until=this.time.now+(this.seenIntro||S.reduce?500:2100);this.seenIntro=true;$('.versus').onclick=()=>this.startFight();A.play('versus')
  }
  }
  startFight(){if(this.screen!=='vs')return;this.screen='starting';root.innerHTML='';I.clear();this.scene.start('Fight')}
+ coaching(el,id,p){
+  const q=S.mode==='pvp'?p:0
+  const label=k=>I.bindings.label(I.MAP[q][k][0])
+  const pad=k=>I.padOptions.name(q,k)
+  const keys=I.connected(q)?['↓ '+pad(1),'Side '+pad(1),pad(1),'↑ '+pad(0)]:['skill','drive','special','lift'].map(label)
+  const plan={joey:['Slow grab recovery',0,1,2],nick:['Vulnerable after a rush',1,0,3],landon:['Slow at close range',2,0,3],logan:['Watch your cooldowns',0,3,1]}[id]
+  const kit=['skill','drive','special','lift']
+  el.querySelector('.matchup').textContent=plan[0]+'  •  '+plan.slice(1).map(i=>keys[i]+' '+kit[i]).join('   ')
+ }
  card(p){
   const el=this.cards[p],id=this.picks[p],i=ids.indexOf(id),cpu=p&&S.mode==='cpu',dummy=p&&S.mode==='train'
   const player=cpu?'CPU':dummy?'DUMMY':'P'+(p+1),keys=S.mode==='pvp'?(I.connected(p)?I.padOptions.faces[I.padOptions.profiles[p].labels][0]:I.bindings.label(I.MAP[p].light[0])):I.connected(0)?I.padOptions.faces[I.padOptions.profiles[0].labels][0]:'ENTER'
   delete el.dataset.peek;el.style.cssText=style(id)
-  el.innerHTML='<div class="poster portrait '+((i>=2)!==!!p?'mirror':'')+'"></div><div class="edge"></div><div class="fighterText"><div class="identity">'+player+'　 /　 '+titles[i].toUpperCase()+'</div><h2>'+id+'</h2><div class="role">'+['Heavyweight grappler','Rushdown striker','Guitar brawler','Ranged specialist'][i]+'</div><button class="ready">'+(this.locks[p]?'✓　READY':keys+'　 /　 LOCK IN')+'</button></div><canvas width="256" height="160"></canvas>'
-  el.querySelector('.ready').onclick=()=>this.lock(p)
+  el.innerHTML='<div class="poster portrait '+((i>=2)!==!!p?'mirror':'')+'"></div><div class="edge"></div><div class="fighterText"><div class="identity">'+player+'　 /　 '+titles[i].toUpperCase()+'</div><h2>'+id+'</h2><div class="role">'+['Heavyweight grappler','Rushdown striker','Guitar brawler','Ranged specialist'][i]+'</div><button class="ready">'+(this.locks[p]?'✓　READY':keys+'　 /　 LOCK IN')+'</button></div><div class="matchup"></div><canvas width="256" height="160"></canvas>'
+  this.coaching(el,id,p);el.querySelector('.ready').onclick=()=>this.lock(p)
   const focus=this.locks[this.focus]?1-this.focus:this.focus
   this.focus=focus
   $('.grid').innerHTML=ids.map((k,j)=>'<button class="portrait tile" aria-label="Select '+k+'" style="'+style(k)+'">'+this.picks.map((v,q)=>v===k?'<span class="flag f'+q+'">'+(q&&S.mode==='cpu'?'CPU':'P'+(q+1))+'</span>':'').join('')+'</button>').join('')
@@ -353,7 +366,7 @@ class Menu extends Phaser.Scene{
  }
  preview(p,i){
   const el=this.cards[p],k=ids[i]
-  el.dataset.peek=k;el.style.cssText=style(k);el.querySelector('.poster').style.cssText=style(k)
+  this.coaching(el,k,p);el.dataset.peek=k;el.style.cssText=style(k);el.querySelector('.poster').style.cssText=style(k)
   el.querySelector('.poster').classList.toggle('mirror',(i>=2)!==!!p)
   el.querySelector('h2').textContent=k
   el.querySelector('.identity').textContent=(p&&S.mode==='cpu'?'CPU':p&&S.mode==='train'?'DUMMY':'P'+(p+1))+'　 /　 '+titles[i].toUpperCase()

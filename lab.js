@@ -46,7 +46,7 @@
  function coach(scene){
   if(scene.take)return '1  Retry exchange   /   F2  Freeze   /   F3  Step'
   if(scene.route)return (scene.verdict||Routes.patterns[scene.M.ids[1]].label)+'   /   1 Retry   /   Shift + 1 Exit'
-  if(scene.lesson==null)return 'Shift + 1  Rival drill　 F1  Boxes　 F2  Freeze　 F3  Step　 F4  Record　 F6  Loop　 F7 Guard　 F8 Moves　 F9 Lesson　 F10 Launch control'
+  if(scene.lesson==null)return 'Shift + 1  Drill　 Shift + 2  Replay　 F1  Boxes　 F2  Freeze　 F3  Step　 F4  Record　 F6  Loop　 F7 Guard　 F8 Moves　 F9 Lesson　 F10 Launch control'
   const key=id=>Input.bindings.label(Input.MAP[0][id][0])
   const pad=id=>Input.padOptions.name(0,id)
   const labels=Input.connected(0)?['Stick',pad(2),'↑ + '+pad(1),pad(6),pad(0)]:[key('left')+' / '+key('right'),key('up'),key('up')+' + '+key('lift'),key('block'),key('light')]

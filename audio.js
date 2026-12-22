@@ -103,11 +103,11 @@
   if(lock){cue(id+'ha',null,.31,1,'voices');A.say(id,4,priority===4&&!!nowSpeaking)}
  }
  A.pause=v=>{paused=v;if(v){hush();if(ctx)for(const note of playing)fade(note,ctx.currentTime)}else if(ctx)next=ctx.currentTime+.02;mix();cue('lock',null,.3,v?.69:1.36,'menu')}
- A.round=m=>{quietCombo=0;hush();A.song('');cue('inhale',null,.33,1,'voices');A.say('r'+(m.wins.every(x=>x===CFG.rules.roundsToWin-1)?5:m.round),5)}
+ A.round=m=>{quietCombo=0;hush();A.song('');cue('inhale',null,.33,1,'voices');A.say('r'+(m.wins.every(x=>x===m.target-1)?5:m.round),5)}
  A.score=(m,events)=>{
   if(!ctx)return
   for(let e of events){
-   const final=m.wins.every(x=>x===CFG.rules.roundsToWin-1)
+   const final=m.wins.every(x=>x===m.target-1)
    if(e.parried){carve(.2,.085);cue('suck',e.f,.31,1.65)}
    if(e.type==='swing'&&e.f.move==='ultimate'){carve(.4,.13);cue('inhale',e.f,.36,1.48,'voices')}
    if(e.type==='ringout'){carve(.42,.18);cue('collapse',e.f,.79,.92)}

@@ -20,3 +20,16 @@ for(const id of Object.keys(CFG.fighters)){
  assert.equal(x.fighters[0].state,'attack')
 }
 console.log('Client scripts, simulation parity, dash jump and attack buffer passed')
+for(const draw of ['double out','timeout']){
+ const m=Match.create(['nick','joey'],1)
+ m.phase='fight';m.clock=1
+ if(draw==='double out')m.fighters.forEach(f=>{f.y=480;f.ground=false})
+ Match.step(m,[{},{}],[])
+ assert.deepEqual(m.wins,[0,0]);assert.equal(m.phase,'ko')
+ assert.equal(m.message,'DRAW')
+}
+const sets=[Match.create(['nick','joey'],1,'train'),Match.create(['joey','nick'],3,'roof')]
+for(const m of sets){m.phase='fight';m.fighters[1].x=750}
+for(let t=0;t<171;t++)for(const m of sets)Match.step(m,[{},{}],[])
+assert.equal(sets[0].phase,'over');assert.equal(sets[1].round,2)
+console.log('Double ring-out, time draw and interleaved first-to-one and first-to-three passed')

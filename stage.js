@@ -23,7 +23,7 @@ class Midnight{
     g.lineStyle(1,0x161429).lineBetween(x,115,x+116,123)
    }
    g.fillStyle(0x07142b).fillRect(0,248,640,7)
-   s.add.text(320,143,'03    /    LAST TRAIN    →',{fontFamily:'monospace',fontSize:'30px',color:'#ffdb89',backgroundColor:'#0a1021'}).setScale(.32).setOrigin(.5).setDepth(-1.6)
+   this.station=s.add.text(320,143,'03    /    LAST TRAIN    →',{fontFamily:'monospace',fontSize:'30px',color:'#ffdb89',backgroundColor:'#0a1021'}).setScale(.32).setOrigin(.5).setDepth(-1.6)
   }
   this.ads=[]
   for(const x of [137,503]){
@@ -51,6 +51,7 @@ class Midnight{
   const s=this.s,cam=s.cameras.main,t=s.tickNo,on=S.ambient&&!S.reduce
   const z=cam.zoom,cx=cam.scrollX+cam.width/2,cy=cam.scrollY+cam.height/2
   const w=Math.max(410,1370/z,(cam.width+120)/z,(cam.height+84)*16/9/z),h=w*9/16
+  if(this.station)this.station.setVisible((143-cy)*z+cam.height/2>124&&z<=3)
   this.pan.setPosition(cx-(cx-320)*.09,cy-(cy-212)*.07).setDisplaySize(w,h)
   this.dark.setAlpha(S.contrast?.57:.32)
   const r=this.rims.clear(),g=this.motion.clear(),b=this.glow.clear()
