@@ -1,0 +1,49 @@
+const assert=require('node:assert/strict')
+const fs=require('node:fs'),vm=require('node:vm')
+const html=fs.readFileSync('OTTO_BRAWL_ARENA.html','utf8')
+const src=html.split('<script>').find(s=>s.includes('// Keyboard + gamepad.')).split('</script>')[0]
+let data=null,fail=false
+function boot(){
+ const events={},window={},document={querySelector:()=>null}
+ const localStorage={getItem:()=>data,setItem:(k,v)=>{if(fail)throw Error('No storage');data=v}}
+ vm.runInNewContext(src,{window,document,HTMLInputElement:class{},localStorage,addEventListener:(type,f,capture)=>{
+  const list=events[type]??=[]
+  if(capture)list.unshift(f);else list.push(f)
+ }})
+ return {I:window.Input,document,fire(type,code){
+  let stop=false
+  for(const f of events[type]){f({code,stopImmediatePropagation(){stop=true},preventDefault(){}});if(stop)break}
+ }}
+}
+const {I,fire,document}=boot(),K=I.bindings
+const draft=K.defaults()
+draft[0].light=['KeyZ','Space']
+draft[1].up=['KeyX']
+assert.equal(I.MAP[0].light[0],'KeyF')
+K.save(draft)
+fire('keydown','KeyZ')
+assert(I.player(0).lightP)
+fire('blur')
+assert(!I.player(0).lightP&&!I.player(0).light)
+fire('keydown','KeyF')
+assert(!I.player(0).light)
+fire('keydown','KeyX')
+assert(I.player(1).upP)
+let captured
+document.querySelector=()=>({listening:true,handle:e=>captured=e.code})
+fire('keydown','KeyG')
+assert.equal(captured,'KeyG')
+assert(!I.player(0).heavyP)
+assert.equal(boot().I.MAP[0].light[1],'Space')
+draft[1].up=['KeyZ']
+assert.throws(()=>K.save(draft))
+for(const code of ['Escape','Digit1','F1','Backquote','Tab','Enter','AltLeft','ControlLeft'])assert(!K.allowed(code))
+fail=true
+assert.throws(()=>K.save(K.defaults()))
+assert.equal(I.MAP[0].light[0],'KeyZ')
+fail=false
+K.save(K.defaults())
+assert.equal(boot().I.MAP[0].light[0],'KeyF')
+data='{bad'
+assert.equal(boot().I.MAP[1].up[0],'ArrowUp')
+console.log('Keyboard capture, both layouts, alternate bindings, reload, conflicts, blur, write failure and reset passed')

@@ -11,3 +11,8 @@ Run `node check.cjs` and `node integration.cjs`. For full match tests run a sepa
 
 ## Hosting
 Run the Dockerfile as one web service with HTTPS, WebSocket upgrades on /arena and a health check on /health. The default container uses temporary storage. Set DB_PATH to a writable mounted persistent file for durable accounts. Matches use server-side simulation at 60 Hz. A live disconnect forfeits the match.
+
+## Keyboard editor
+Open Controls in the lobby or pause a local match. Select Player 1 (also used online) or Player 2, choose a key, and press its replacement. Delete clears an alternate while listening. Each key belongs to one action across both layouts. Choose Save changes to store both players on this browser. Reset both stages defaults for review. Esc cancels capture or backs out. Gamepad bindings remain fixed.
+
+Run `node keyboard.test.cjs` after building to test the keyboard input module.
