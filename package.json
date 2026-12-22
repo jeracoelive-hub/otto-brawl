@@ -1,0 +1,8 @@
+{
+ "name":"otto-brawl-arena",
+ "private":true,
+ "version":"0.2.0",
+ "engines":{"node":">=24"},
+ "scripts":{"start":"node server.cjs"},
+ "dependencies":{"ws":"8.23.4"}
+}

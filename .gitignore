@@ -1,0 +1,4 @@
+*.sqlite*
+.env
+*.log
+OTTO_BRAWL_ARENA.html
