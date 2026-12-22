@@ -77,3 +77,15 @@ for(const id of Object.keys(CFG.fighters)){
  }
 }
 console.log('Controller mapping, analog movement, directional attacks, recovery, dodge, disconnects and network simulation passed')
+tap([],[0])
+const delayed=poll([],[0,1],100)
+assert(delayed.specialP&&!delayed.ultP)
+const layout=I.padOptions.profiles[0]
+layout.buttons=[1,0,2,3,4,5,6,7,10,11]
+assert(tap([],[1]).lightP)
+assert(tap([],[0]).specialP&&I.menu().ok)
+layout.zone=35
+assert(!tap([.31]).right)
+layout.labels=1
+assert.equal(I.padOptions.name(0,0),'○')
+console.log('Late chord, button swap, fixed menu confirm, dead zone and glyph checks passed')

@@ -47,3 +47,16 @@ assert.equal(boot().I.MAP[0].light[0],'KeyF')
 data='{bad'
 assert.equal(boot().I.MAP[1].up[0],'ArrowUp')
 console.log('Keyboard capture, both layouts, alternate bindings, reload, conflicts, blur, write failure and reset passed')
+for(const hz of [30,60,120,144]){
+ const {I,fire}=boot()
+ let count=0,acc=0,ticks=0
+ for(let frame=0;frame<hz*5;frame++){
+  if(frame%hz===0){const k=I.MAP[0].light[0];fire('keydown',k);fire('keyup',k)}
+  acc+=60
+  while(acc>=hz){
+   count+=Number(I.player(0).lightP);I.clear();ticks++;acc-=hz
+  }
+ }
+ assert.equal(ticks,300);assert.equal(count,5)
+}
+console.log('Short presses delivered once at simulated 30/60/120/144 Hz')

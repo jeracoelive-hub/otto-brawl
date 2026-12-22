@@ -23,7 +23,7 @@ class Midnight{
     g.lineStyle(1,0x161429).lineBetween(x,115,x+116,123)
    }
    g.fillStyle(0x07142b).fillRect(0,248,640,7)
-   s.add.text(320,127,'03    /    LAST TRAIN    →',{fontFamily:'monospace',fontSize:'30px',color:'#ffdb89',backgroundColor:'#0a1021'}).setScale(.32).setOrigin(.5).setDepth(-1.6)
+   s.add.text(320,143,'03    /    LAST TRAIN    →',{fontFamily:'monospace',fontSize:'30px',color:'#ffdb89',backgroundColor:'#0a1021'}).setScale(.32).setOrigin(.5).setDepth(-1.6)
   }
   this.ads=[]
   for(const x of [137,503]){

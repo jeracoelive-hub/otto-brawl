@@ -83,3 +83,16 @@
 #labMoves tr.current{color:#130c24;background:#ffd348}
 #ui .time b,#ui .pct b{font-variant-numeric:tabular-nums}
 #ui .shout{top:151px}
+#keyStudio .padTune{height:484px;background:#090921ef;border-top:4px solid var(--tone);padding:28px}
+#keyStudio .padButtons,#keyStudio .padTools{display:grid;gap:14px;grid-template-columns:repeat(5,1fr)}
+#ui #keyStudio .padButtons button{height:112px}
+#keyStudio .padButtons span{display:block;font-size:28px;margin-top:8px}
+#keyStudio .padTools{margin:24px 0}
+#ui #keyStudio .padTools button{padding:0 3px;font-size:16px}
+#keyStudio #axisRead{font:18px monospace;white-space:pre;color:#ffda63}
+#ui #keyStudio button[data-act=tune]{order:1}
+#labMoves aside{position:absolute;top:0;left:100%;width:220px;background:#100c26ee;padding:8px 14px 18px;text-align:center;line-height:1.4;color:#fff}
+#labMoves canvas{width:190px;image-rendering:pixelated}
+#labMoves tbody tr{pointer-events:auto;cursor:pointer}
+#labMoves tbody tr:hover{outline:2px solid #90fdee}
+#ui #keyStudio [hidden]{display:none!important}

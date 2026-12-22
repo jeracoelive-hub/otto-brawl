@@ -25,10 +25,10 @@ function build(web){
  const out=scripts.slice()
  out[2]='window.ASSETS='+JSON.stringify(images)+';window.CLIPS='+read('clips.json')+';window.ANCHORS='+scripts[2].split(';window.ANCHORS=')[1]
  for(let i=3;i<=5;i++)out[i]=source(i+1)
- out[5]+='\n;'+source('timeline')
+ out[5]+='\n;'+source('timeline')+';'+source('prediction')
  out[7]=source('input')
  out[8]='window.SOUND_BANK='+(web?'null':bank)+';window.AUDIO_URL='+JSON.stringify(web?resource(bank,'json'):null)+';window.SCORE='+score+';'+source('audio')
- out[10]=source('lab')+';'+source('menus')
+ out[10]=source('drills')+';'+source('lab')+';'+source('menus')
  out[11]=source('stage')
  out[13]=source('fight')
  let i=0

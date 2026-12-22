@@ -8,6 +8,9 @@ function controls(back,where=root){
  ['Movement & defense',['Left stick','Tilt to walk • flick to run'],['X or Y','Tap for a short hop • hold for height'],['Jump again','Double jump in the air'],['Down','Fast fall or drop through platforms'],['LT / RT','Shield • tap to parry or air dodge'],['Shield + flick','Dodge sideways • L3 also dashes'],['LB / RB','Grab • shield + A also grabs']],
  ['Directional attacks',['A','Attack • hold up to lift or down to sweep'],['Flick + A','Heavy side strike'],['Right stick','Side strike • up lift • down sweep'],['X or Y + A','Short-hop aerial'],['B','Special • side + B drives forward'],['↑ / ↓ + B','Rise once per landing / fighter skill'],['R3 or A + B','Ultimate at full meter']]
  ]
+ const pad=I.padOptions
+ const actions=['Attack','Special','Jump 1','Jump 2','Grab 1','Grab 2','Shield 1','Shield 2','Dash','Ultimate']
+ let config=false,slot=0,swap=null
  let gamepad=I.connected(0)
  const names=Object.fromEntries(groups.flatMap(g=>g.slice(1)))
  let draft=JSON.parse(JSON.stringify(I.MAP)),player=0,target=null,discard=false
@@ -15,13 +18,18 @@ function controls(back,where=root){
  page(`<section id="keyStudio" aria-label="Controls">
  <header><div><small>OTTO BRAWL　 /　 CONTROLS</small><h1>KEY <em>BINDINGS</em></h1></div>
  <nav><button data-p="0">Player 1 <span>+ Online</span></button><button data-p="1">Player 2 <span>Local</span></button><button data-act="guide">Controller<span>Guide + setup</span></button></nav></header>
+ <div class="padTune" hidden>
+ <div class="padButtons">${actions.map((a,i)=>`<button data-swap="${i}">${a}<span></span></button>`).join('')}</div>
+ <div class="padTools">${['slot','zone','flick','labels','restore'].map(k=>`<button data-tune="${k}"></button>`).join('')}</div>
+ <p id="axisRead"></p><p>Choose two actions to swap. Menu confirm and back stay on the bottom and right buttons.</p>
+ </div>
  <div class="padView" hidden>
  <div class="kbGrid">${guide.map(([title,...rows])=>`<section><div class="kbRow kbTitle"><strong>${title}</strong></div>${rows.map(([key,hint])=>`<div class="kbRow"><strong>${key}</strong><span>${hint}</span></div>`).join('')}</section>`).join('')}</div>
- <div class="kbInfo"><span>Xbox labels　 /　 A = ×　　 B = ○　　 X = □　　 Y = △</span><span>LS / RS　 Left / right stick</span><span>Start　 Pause</span></div>
+ <div class="kbInfo"><span>Menu • Bottom confirms / Right returns</span><span>LS / RS　 Left / right stick</span><span>Start　 Pause</span></div>
  </div>
  <div class="keyView"><div class="kbGrid">${groups.map(([title,...rows])=>`<section><div class="kbRow kbTitle"><strong>${title}</strong><span>Gamepad</span><span>Primary</span><span>Alt key</span></div>${rows.map(([id,title,pad])=>`<div class="kbRow"><strong>${title}</strong><span>${pad}</span><button data-key="${id}" data-slot="0"></button><button data-key="${id}" data-slot="1"></button></div>`).join('')}</section>`).join('')}</div>
  <div class="kbInfo"><span>Esc　 Pause / back</span><span>F1　 Hitboxes</span><span>1–5　 Training</span><span>Wall climb　 Hold toward wall + jump</span></div>
- </div><footer><button data-act="tap" hidden></button><div><small id="kbState"></small><div role="status" aria-live="polite" id="kbHint"></div></div>
+ </div><footer><button hidden data-act="tune">Customize</button><button data-act="tap" hidden></button><div><small id="kbState"></small><div role="status" aria-live="polite" id="kbHint"></div></div>
  <button data-act="reset">Reset both</button><button data-act="cancel">Back</button><button data-act="save">Save changes</button></footer></section>`,'city keyboard',where)
  const panel=where.querySelector('#keyStudio')
  const buttons=[...panel.querySelectorAll('button')]
@@ -29,7 +37,21 @@ function controls(back,where=root){
  const save=panel.querySelector('[data-act=save]')
  const dirty=()=>JSON.stringify(draft)!==JSON.stringify(I.MAP)
  function draw(msg,success=false){
-  panel.querySelector('.padView').hidden=!gamepad
+  panel.querySelector('.padView').hidden=!gamepad||config
+  panel.querySelector('.padTune').hidden=!config
+  const tune=panel.querySelector('[data-act=tune]')
+  tune.hidden=!gamepad;tune.textContent=config?'Guide':'Customize'
+  const r=pad.profiles[slot]
+  const map=text=>text.replace(/\b(A|B|X|Y|LB|RB|LT|RT|L3|R3)\b/g,v=>pad.name(slot,['A','B','X','Y','LB','RB','LT','RT','L3','R3'].indexOf(v)))
+  const rows=guide.flatMap(g=>g.slice(1))
+  panel.querySelectorAll('.padView .kbRow:not(.kbTitle)').forEach((el,i)=>{
+   el.firstElementChild.textContent=map(rows[i][0]);el.lastElementChild.textContent=map(rows[i][1])
+  })
+  for(const b of buttons){
+   const {swap:id,tune:k}=b.dataset
+   if(id!=null){b.querySelector('span').textContent=pad.name(slot,+id);b.setAttribute('aria-pressed',String(+id===swap))}
+   if(k)b.textContent=({slot:'Player '+(slot+1),zone:'Dead zone '+r.zone+'%',flick:'Flick '+r.flick+'%',labels:['Xbox','PlayStation','Position'][r.labels],restore:'Defaults'})[k]
+  }
   panel.querySelector('.keyView').hidden=gamepad
   panel.querySelector('h1').innerHTML=gamepad?'GAME<em>PAD</em>':'KEY <em>BINDINGS</em>'
   panel.querySelector('[data-act=guide]').setAttribute('aria-pressed',String(gamepad))
@@ -66,6 +88,25 @@ function controls(back,where=root){
  function click(b){
   const {key,p,act}=b.dataset
   if(act==='cancel')return leave()
+  if(act==='tune'){config=!config;swap=null;draw();return}
+  if(b.dataset.swap!=null||b.dataset.tune){
+   const k=b.dataset.tune
+   if(k==='slot'){slot=1-slot;swap=null;draw();return}
+   const next=JSON.parse(JSON.stringify(pad.profiles)),r=next[slot]
+   if(k==='zone')r.zone=r.zone===35?15:r.zone+5
+   else if(k==='flick')r.flick=r.flick===90?70:r.flick+5
+   else if(k==='labels')r.labels=(r.labels+1)%3
+   else if(k==='restore')next[slot]=pad.defaultsPad()
+   else{
+    const id=+b.dataset.swap
+    if(swap===null){swap=id;draw('Choose another action to swap with '+actions[id]+'.');return}
+    const tmp=r.buttons[id];r.buttons[id]=r.buttons[swap];r.buttons[swap]=tmp
+   }
+   swap=null
+   try{localStorage.setItem('otto.pads.v1',JSON.stringify(next))}catch{draw('Storage unavailable • no changes saved.');return}
+   pad.profiles[slot]=next[slot];draw('Saved • Player '+(slot+1)+' controller');return
+  }
+  if(act==='guide'||p!=null){config=false;swap=null}
   discard=false
   if(key){target=target===b?null:b;draw(target?'Press a key for '+names[key]+'.':'');return}
   target=null
@@ -125,6 +166,10 @@ function controls(back,where=root){
  }
  draw();buttons[gamepad?2:0].focus()
  return {update(m){
+  if(config){
+   const axes=pad.raw[slot],filtered=axes?.slice(0,2).map(v=>Math.abs(v)<pad.profiles[slot].zone/100?'0.00':v.toFixed(2))
+   panel.querySelector('#axisRead').textContent=I.connected(slot)&&axes?'Left stick   '+axes.slice(0,2).map(x=>x.toFixed(2)).join('   ')+'   Filtered   '+filtered.join('   ')+'    Right stick   '+axes.slice(2).map(x=>x.toFixed(2)).join('   '):'Press a button on your controller to connect'
+  }
   if(m.back)return leave()
   if(target)return
   for(const d of ['left','right','up','down'])if(m[d])return move(d)

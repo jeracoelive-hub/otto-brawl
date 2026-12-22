@@ -72,9 +72,12 @@
   class Fight extends Phaser.Scene {
     constructor() { super('Fight'); }
     create() {
-      this.M = G.Match.create(S.ids.slice(),C.rules.roundsToWin,S.arena); this.acc = 0; this.paused = false; this.debug = false; this.tickNo = 0; this.manual = false;
+      this.M = G.Match.create(S.ids.slice(),S.target||C.rules.roundsToWin,S.arena); this.acc = 0; this.paused = false; this.debug = false; this.tickNo = 0; this.manual = false;
+      this.networkDebug=new URLSearchParams(location.search).has('netstats')
+      this.projection=S.mode==='online'&&Arena.custom&&new URLSearchParams(location.search).get('predict')==='1'?new Prediction(Arena.slot):null
+      this.ahead=0;this.awaitSync=false;this.pendingEdges={}
       this.tape=new Timeline.Tape();this.clip=null;this.take=S.practice;S.practice=null
-      this.lesson=null;this.showMoves=false;this.guardAfter=false;this.advance=false
+      this.route=false;this.tech=false;this.lesson=null;this.showMoves=false;this.guardAfter=false;this.advance=false
       this.rec=false;this.playback=false;this.samples=[];this.cursor=0;this.history=[]
       if(this.take)this.restoreTake()
       this.ai = S.mode === 'cpu' ? G.AI.create(S.level) : null;
@@ -83,17 +86,21 @@
       if(!G.LAB)Audio8.ambience(true)
  if(S.mode==='train'){
  const drill=e=>{if(this.paused||e.repeat)return
+ if(e.code==='Digit1'&&e.shiftKey&&!this.take){
+  this.route=!this.route;this.lesson=null;this.playback=this.rec=false;this.resetDrill();return
+ }
  if(e.code==='Digit1'){if(this.take)this.restoreTake();else this.resetDrill()}
  if(e.code==='F2'){e.preventDefault();this.manual=!this.manual;this.acc=0}
  if(e.code==='F3'&&this.manual){e.preventDefault();this.advance=true}
- if(e.code==='F4'){e.preventDefault();this.rec=!this.rec;this.playback=false;if(this.rec)this.samples=[]}
- if(e.code==='F6'&&this.samples.length){e.preventDefault();this.rec=false;this.playback=!this.playback;this.cursor=0}
+ if(e.code==='F4'&&!this.take&&!this.route){e.preventDefault();this.rec=!this.rec;this.playback=false;if(this.rec)this.samples=[]}
+ if(e.code==='F6'&&!this.take&&!this.route&&this.samples.length){e.preventDefault();this.rec=false;this.playback=!this.playback;this.cursor=0}
  if(e.code==='F7'){e.preventDefault();this.guardAfter=!this.guardAfter;this.guardBot=false}
- if(e.code==='F9'){e.preventDefault();this.lesson=this.lesson==null?0:null;if(this.lesson===0)this.resetDrill()}
+ if(e.code==='F10'&&!this.take){e.preventDefault();this.tech=!this.tech}
+ if(e.code==='F9'&&!this.take){e.preventDefault();this.route=false;this.lesson=this.lesson==null?0:null;if(this.lesson===0)this.resetDrill()}
  if(e.code==='F8'){e.preventDefault();this.showMoves=!this.showMoves}
 
  if(e.code==='Digit4')this.M.fighters[1].damage+=25
- if(e.code==='Digit5'){this.resetDrill();let a=this.M.fighters[0];a.x=306;a.y=309;a.ground=false;a.state='air';a.jumps=0;a.vy=.5;a.wall=-1;a.wallTime=1;a.dir=-1}
+ if(e.code==='Digit5'&&!this.take){this.route=false;this.resetDrill();let a=this.M.fighters[0];a.x=a.platforms[0].x+a.platforms[0].w+6;a.y=309;a.ground=false;a.state='air';a.jumps=0;a.vy=.5;a.wall=-1;a.wallTime=1;a.dir=-1}
  if(e.code==='Digit2'){this.guardBot=!this.guardBot;this.scene.get('Hud').shout(1,this.guardBot?'GUARD':'IDLE')}
  if(e.code==='Digit3')this.M.fighters[0].meter=100}
  addEventListener('keydown',drill);this.events.once('shutdown',()=>removeEventListener('keydown',drill))
@@ -103,6 +110,7 @@
         ghosts:[0,1,2].map(()=>this.add.sprite(0,0,C.fighters[S.ids[p]].sheet).setScale(.2).setDepth(3)),shadow: this.add.ellipse(0, 0, 18, 4, 0x000000, 0.35).setDepth(2),
         body: this.add.sprite(0, 0, C.fighters[S.ids[p]].sheet).setDepth(5 + p),
         fx: C.fighters[S.ids[p]].fx ? this.add.sprite(0, 0, C.fighters[S.ids[p]].fx).setDepth(8) : null,
+        tracker:this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'23px',backgroundColor:'#080a20',color:p?'#ffcf70':'#85edff'}).setScale(.33).setOrigin(.5).setDepth(24),
         tag: this.add.triangle(0, 0, 0, 0, 7, 0, 3.5, 4, p ? 0xff8a5c : 0x67d0ff).setDepth(9)
       }));
       this.gfx = this.add.graphics().setDepth(20);
@@ -129,7 +137,9 @@
     labStatus(){
       const f=this.M.fighters[this.take?.slot||0]
       const mode=this.take?'RETRY  /  P'+(1+this.take.slot):this.rec?'REC '+this.samples.length:this.playback?'LOOP':this.guardAfter?'GUARD AFTER HIT':this.guardBot?'GUARD':'LAB'
-      return mode+'   •   '+(this.manual?'STEP':'LIVE')+'   /   '+(f.move||f.state)+' '+f.t+'   /   buffer '+(f.atkBuf||'–')+'   /   '+this.history.join('  ›  ')
+      const reason=f.atkBuf?(f.atkBuf==='ultimate'&&f.meter<100?'meter':f.atkBuf==='rise'&&f.riseUsed?'rise spent':f.cool[f.atkBuf]||f.atkBuf==='special'&&f.specialCd?'cooldown':f.lag?'landing':f.state):''
+      const stick=G.Input.connected(0)?G.Input.padOptions.raw[0]:null
+      return (this.tech?'DI + TECH  ':'')+(stick?'L '+stick.slice(0,2).map(n=>n.toFixed(1)).join(',')+'  ':'')+mode+'   •   '+(this.manual?'STEP':'LIVE')+'   /   '+(f.move||f.state)+' '+f.t+'   /   buffer '+(f.atkBuf?f.atkBuf+' '+(C.phys.attackBuffer-f.atkBufT)+'f '+reason:'–')+'   /   '+this.history.join('  ›  ')
     }
     inputs() {
       const a = G.Input.player(0);
@@ -140,6 +150,7 @@
         const slot=this.take.slot,b=this.rivalFrames[this.cursor++]?.[1-slot]||{}
         return slot?[b,a]:[a,b]
        }
+       if(this.route)return [a,Routes.patterns[S.ids[1]].script(this.routeFrame++)]
        if(this.rec){this.samples.push(Timeline.simple([a])[0]);if(this.samples.length>=600)this.rec=false}
        const b=this.playback?this.samples[this.cursor++%this.samples.length]:{block:this.guardBot||this.guardAfter&&this.M.fighters[1].damage>0}
        return [a,b]
@@ -147,7 +158,8 @@
       return [a, this.ai ? G.AI.think(this.ai, this.M.fighters[1], this.M.fighters[0]) : G.Input.player(1)];
     }
     resetDrill(){
-     this.M=G.Match.create(S.ids.slice(),C.rules.roundsToWin,S.arena);this.M.phase='fight';this.M.fighters.forEach(f=>{f.spawn=0;f.meter=100})
+     this.M=G.Match.create(S.ids.slice(),S.target||C.rules.roundsToWin,S.arena);this.M.phase='fight';this.M.fighters.forEach(f=>{f.spawn=0;f.meter=100})
+     if(this.route){Routes.setup(this.M);this.routeFrame=0;this.verdict='';this.guarded=false}
      this.camera.update(this.M.fighters,true)
     }
     tick(inputs) {
@@ -155,7 +167,12 @@
       const events = [], round = this.M.round;
       const fs=this.M.fighters,before=fs.map(f=>f.damage),live=this.M.phase==='fight'
       if(S.mode==='train'&&live){
- this.M.clock=5941;
+ this.M.clock=5941
+ if(this.tech&&!frozen){
+  const a=fs[0],dir=Number(!!inputs[0].right)-Number(!!inputs[0].left)
+  if(a.state==='down'&&!a.ground&&a.t<8)a.vx+=.06*dir
+  if(a.state==='down'&&a.ground&&a.t>0&&a.stun===1)a.vx=2.5*dir
+ }
  }
  if(S.mode!=='train')this.tape.record(this.M,inputs)
  G.Match.step(this.M, inputs, events)
@@ -180,6 +197,14 @@
     }
     onEvent(e) {
       const hud = this.scene.get('Hud'), A = G.Audio8, f = e.f;
+      if(this.route&&!this.verdict){
+       if(e.type==='blocked'&&f.slot===0)this.guarded=true
+       if(e.type==='hit'&&f.slot===0)this.verdict='Caught • 1 to retry'
+       if(e.type==='hit'&&f.slot===1){
+        const start={joey:28,nick:26,landon:35,logan:98}[S.ids[1]]
+        this.verdict=this.routeFrame>start&&(S.ids[1]!=='nick'||this.guarded)?'Clean response! • 1 to retry':'Early hit • Try the counter instead'
+       }
+      }
       if(e.type==='hit'){
        let stat=this.stats[e.by.slot];stat.hits++;stat.best=Math.max(stat.best,e.combo)
        if(e.counter)hud.shout(e.by.slot,'COUNTER!')
@@ -233,16 +258,31 @@
          if(n.quit>time){n.send('leave');G.Input.clear();return}
          n.quit=time+2000;hud.shout(n.slot,'AGAIN TO QUIT')
        }
+       if(n.rejoining){this.projection=null;G.Input.clear();this.render();return}
        const keys=document.hidden?{}:G.Input.player(0),sig=JSON.stringify(keys)
        if(sig!==n.prev||Object.keys(keys).some(k=>k.endsWith('P')&&keys[k])){
           n.send('input',{keys});n.prev=sig
        }
        G.Input.clear()
+       if(this.awaitSync){if(time-this.syncAt>700){n.send('sync',{match:n.match});this.syncAt=time}this.render();return}
+       const resync=()=>{this.awaitSync=true;this.syncAt=time;this.projection=null;n.send('sync',{match:n.match});n.frames=[]}
        for(let i=0;i<8&&n.frames.length&&this.M.phase!=='over';i++){
         const frame=n.frames.shift()
-        if(frame.tick!==n.tick+1){n.send('sync',{match:n.match});n.frames=[];break}
+        if(frame.tick!==n.tick+1){resync();break}
         this.tick(frame.inputs);n.tick=frame.tick
-        if(frame.check&&frame.check!==Timeline.checksum(this.M))n.send('sync',{match:n.match})
+        n.ack=frame.ack
+        if(frame.check&&frame.check!==Timeline.checksum(this.M)){n.mismatches++;resync();break}
+        this.projection?.confirm(frame,this.M)
+       }
+       if(this.projection&&this.M.phase==='fight'){
+         for(const [k,v] of Object.entries(keys))if(v&&k.endsWith('P'))this.pendingEdges[k]=true
+         this.ahead+=delta
+         while(this.ahead>=STEP){
+          this.ahead-=STEP
+          if(!this.projection.predict(this.M,{...keys,...this.pendingEdges})){resync();break}
+          this.pendingEdges={}
+          for(const k in keys)if(k.endsWith('P'))delete keys[k]
+         }
        }
        this.render();return
       }
@@ -259,7 +299,9 @@
     }
     render() {
       const g = this.gfx; g.clear();
-      this.M.fighters.forEach((f, p) => {
+      const view=this.projection?.view
+      const display=view?.phase==='fight'&&this.M.phase==='fight'?view:this.M
+      display.fighters.forEach((f, p) => {
         const v = this.views[p], d = f.d, frame = F.frameOf(f), flip = f.dir < 0;
         const ox = d.anchor[0] / d.frame[0], oy = d.anchor[1] / d.frame[1];
         const x = Math.round(f.x), y = Math.round(f.y) + (d.lift[frame] || 0) + ((d.drop || {})[frame] || 0);
@@ -291,6 +333,15 @@
         const fade=1/(1+Math.max(0,(floor||y)-y)*.02)
         v.shadow.setVisible(floor !== undefined).setPosition(x,floor||0).setScale(fade).setAlpha(.45*fade)
         v.tag.setPosition(x, Math.round(f.y) + d.hurtbox[1] - 9).setVisible(f.state !== 'dead');
+        const cam=this.cameras.main,hw=cam.width/(2*cam.zoom),hh=cam.height/(2*cam.zoom)
+        const dx=x-this.camera.x,dy=y-14-this.camera.y
+        const off=Math.abs(dx)>hw||Math.abs(dy)>hh
+        v.tracker.setVisible(off&&!f.out&&f.state!=='dead')
+        if(off){
+         const arrow=['→','↘','↓','↙','←','↖','↑','↗'][(Math.round(Math.atan2(dy,dx)*4/Math.PI)+8)%8]
+         v.tracker.setText(arrow+' P'+(p+1)+(f.jumps?' J':'')+(!f.riseUsed?' ↑':''))
+          .setPosition(this.camera.x+Math.min(hw-22,Math.max(22-hw,dx)),this.camera.y+Math.min(hh-16,Math.max(-hh+43,dy)))
+        }
         if(f.state==='block'&&f.recoil&&!S.reduce){
           const pin=G.ANCHORS[f.id][frame].tip
           g.lineStyle(.6,f.reaction==='parry'?0xffef92:d.color,.8).lineBetween(x+f.dir*pin[0],y+pin[1],x+f.dir*(pin[0]+2),y+pin[1]-3)

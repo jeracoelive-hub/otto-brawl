@@ -124,7 +124,7 @@ function connect(){
  if(invite&&!N.previewed){N.previewed=true;N.send('preview',{code:invite})}
  refresh();return
  }
- if(m.type==='pong'){N.ping=Math.round(performance.now()-N.sent);const el=document.querySelector('#ping');if(el){el.textContent=N.ping+' ms';el.dataset.slow=N.ping>150;el.title='Round-trip latency to the server'};return}
+ if(m.type==='pong'){const prev=N.ping;N.ping=Math.round(performance.now()-N.sent);N.jitter=Math.round(.8*(N.jitter||0)+.2*Math.abs(N.ping-(prev??N.ping)));const el=document.querySelector('#ping');if(el){el.textContent=N.ping+' ms';el.dataset.slow=N.ping>150;el.title='Round-trip latency to the server'};return}
  if(m.type==='stats')return showStats(m)
  if(m.type==='notice'){const el=document.querySelector('#notice');if(el)el.textContent=m.reason;return}
  if(m.type==='preview'){
@@ -140,7 +140,7 @@ function connect(){
   const f=N.menu.scene.get('Fight')
   N.frames=[];N.tick=m.tick;N.prev=null;N.note='';N.ticket=m.ticket||N.ticket
   N.rejoining=false;clearTimeout(N.disconnectTimer)
-  f.M=Timeline.restore(m.state);f.tape=new Timeline.Tape();f.camera.update(f.M.fighters,true)
+  f.M=Timeline.restore(m.state);f.projection=null;f.awaitSync=false;f.tape=new Timeline.Tape();f.camera.update(f.M.fighters,true)
   I.bindings.flush();return
  }
  if(m.type==='exit')exit(m.reason+(m.w>=0?(N.slot===m.w?' • You win':' • You lose'):'')+(m.change?' • '+(m.change>0?'+':'')+m.change+' rating':''))
@@ -148,7 +148,7 @@ function connect(){
  if(m.type==='pair'){
  N.invite=null;N.ticket=m.ticket;N.match=m.match;N.tick=0;N.seq=0;N.note='';S.arena=m.arena
  N.names=m.names;N.slot=m.slot;N.frames=[];N.prev=null;N.result=null;N.quit=0
- S.mode='online';S.ids=m.ids;C.rules.roundsToWin=m.wins
+ S.mode='online';S.ids=m.ids;S.target=m.wins;N.custom=m.mode==='custom';N.mismatches=0;N.ack=0
  const old=N.menu.scene.get('Fight')
  if(old.scene.isActive())old.leave('vs');else N.menu.show('vs')
  }
@@ -227,7 +227,7 @@ const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[k]+'
 function hub(menu,screen){
  N.menu=menu
  const home=screen==='title',wait=screen==='waiting',mode=wait?N.mode:screen,index=modes.indexOf(mode)
- if(home){S.arena='roof';S.mode='pvp';C.rules.roundsToWin=3}
+ if(home){S.arena='roof';S.mode='pvp';S.target=3}
  const status='<div class="connection '+(N.online?'live':'')+'">'+(N.online?'ONLINE <small id="ping">'+(N.ping!=null?N.ping+' ms':'')+'</small>':'LOCAL PLAY')+'</div>'
  const head='<header><div class="mark"></div><strong>'+(home?'Play':mode)+'</strong>'+status+(N.online&&!wait?'<button class="tool" data-go="profile">'+(N.name||'Account')+'</button>':'')+(home?['controls','settings'].map(k=>'<button class="tool" data-go="'+k+'">'+icon(k)+k+'</button>').join(''):'<button class="tool" data-go="back">‹　 Lobby</button>')+'</header>'
  const local=(k,label)=>'<button class="quick" data-go="'+k+'">'+icon(k)+label+'</button>'
@@ -272,7 +272,7 @@ function hub(menu,screen){
  if(k==='arena'){N.arena=N.arena==='roof'?'train':'roof';$('[data-go=arena]').textContent=stageName(N.arena);return}
  if(k==='wins'){N.wins=N.wins%3+1;$('[data-go=wins]').textContent='First to '+N.wins;return}
  if(['pvp','cpu','train'].includes(k)){
- S.arena=index===2?N.arena:'roof';S.mode=k;C.rules.roundsToWin=index===2?N.wins:3
+ S.arena=index===2?N.arena:'roof';S.mode=k;S.target=index===2?N.wins:3
  if(!home){S.ids[0]=N.pick;if(S.ids[1]===N.pick)S.ids[1]=ids[(ids.indexOf(N.pick)+1)%4]}
  return menu.show('select')
  }
@@ -336,7 +336,7 @@ class Menu extends Phaser.Scene{
  startFight(){if(this.screen!=='vs')return;this.screen='starting';root.innerHTML='';I.clear();this.scene.start('Fight')}
  card(p){
   const el=this.cards[p],id=this.picks[p],i=ids.indexOf(id),cpu=p&&S.mode==='cpu',dummy=p&&S.mode==='train'
-  const player=cpu?'CPU':dummy?'DUMMY':'P'+(p+1),keys=S.mode==='pvp'?(I.connected(p)?'A':I.bindings.label(I.MAP[p].light[0])):'ENTER'
+  const player=cpu?'CPU':dummy?'DUMMY':'P'+(p+1),keys=S.mode==='pvp'?(I.connected(p)?I.padOptions.faces[I.padOptions.profiles[p].labels][0]:I.bindings.label(I.MAP[p].light[0])):I.connected(0)?I.padOptions.faces[I.padOptions.profiles[0].labels][0]:'ENTER'
   delete el.dataset.peek;el.style.cssText=style(id)
   el.innerHTML='<div class="poster portrait '+((i>=2)!==!!p?'mirror':'')+'"></div><div class="edge"></div><div class="fighterText"><div class="identity">'+player+'　 /　 '+titles[i].toUpperCase()+'</div><h2>'+id+'</h2><div class="role">'+['Heavyweight grappler','Rushdown striker','Guitar brawler','Ranged specialist'][i]+'</div><button class="ready">'+(this.locks[p]?'✓　READY':keys+'　 /　 LOCK IN')+'</button></div><canvas width="256" height="160"></canvas>'
   el.querySelector('.ready').onclick=()=>this.lock(p)
@@ -400,15 +400,15 @@ class Hud extends Phaser.Scene{
  combo(p,n){this.shout(p,n+' HITS')}
  draw(M){
  if(this.pauseList)return
- $('#netnote').textContent=S.mode==='online'?N.note||'':''
  const fight=this.scene.get('Fight')
+ $('#netnote').textContent=S.mode==='online'?N.note||(fight.networkDebug?[(N.ping||0)+'ms','jitter '+(N.jitter||0),'queue '+N.frames.length,'ack '+N.ack,'sync errors '+N.mismatches,'corrections '+(fight.projection?.corrections||0),'max depth '+(fight.projection?.maxDepth||0)].join('  /  '):''):''
  if(S.mode==='train'){set($('#labline'),fight.labStatus());set($('#labhelp'),Drills.coach(fight));Drills.draw(fight)}
  const pips=$('#pips').children
  M.fighters.forEach((f,i)=>{const text=(f.ground?'':(f.jumps?'◆ Jump':'◇ Jump')+'   '+(f.riseUsed?'◇ Rise':'◆ Rise'));set(pips[i],text)})
 
  M.fighters.forEach((f,p)=>{
  let {wins,status,fills,pct}=this.bars[p]
- set(wins,'◆'.repeat(M.wins[p])+'◇'.repeat(C.rules.roundsToWin-M.wins[p]))
+ set(wins,'◆'.repeat(M.wins[p])+'◇'.repeat(M.target-M.wins[p]))
  fills.forEach((el,i)=>el.style.transform='scaleX('+[f.guard,f.meter][i]/100+')')
  fills[0].style.background=f.guard<25?'#ff4365':'#adfaff'
  fills[1].parentNode.classList.toggle('ready',f.meter===100)
@@ -420,7 +420,7 @@ class Hud extends Phaser.Scene{
   if(!S.reduce)pct.parentNode.animate([{scale:'1.2',translate:'0 -3px'},{scale:'1',translate:'0 0'}],180)
  }
  const local=S.mode==='online'?p===N.slot:p===0||S.mode==='pvp'
- const ult=local&&f.meter===100?'ULT '+(I.connected(S.mode==='online'?0:p)?'A+B':I.bindings.label(I.MAP[S.mode==='online'?0:p].ult[0])):'ULT READY'
+ const ult=local&&f.meter===100?'ULT '+(I.connected(S.mode==='online'?0:p)?I.padOptions.name(S.mode==='online'?0:p,9):I.bindings.label(I.MAP[S.mode==='online'?0:p].ult[0])):'ULT READY'
  set(status,(f.meter===100?ult:'ULT '+Math.floor(f.meter))+'   /   '+(f.specialCd?'SP '+(f.specialCd/60).toFixed(1):'SP READY'))
  status.style.color=f.meter===100?'#ffd342':'white'
  let text=f.wall?(f.climb?'WALL CLIMB':'GRIP '+Math.ceil(f.grip*100/96)+'%'):f.kickTicks?'WALL JUMP':f.move?f.d.moves[f.move].title:f.cool.skill?'Mine '+(f.cool.skill/60).toFixed(1):f.cool.lift?'Shield '+(f.cool.lift/60).toFixed(1):''
@@ -428,7 +428,7 @@ class Hud extends Phaser.Scene{
  if(this.tt[p]>0&&!--this.tt[p])set(this.shouts[p],'')
  })
  set(this.clock,S.mode==='train'?'∞':''+Math.ceil(M.clock/60));this.clock.parentNode.classList.toggle('clutch',S.mode!=='train'&&M.clock<=600)
- const final=M.wins.every(w=>w===C.rules.roundsToWin-1)
+ const final=M.wins.every(w=>w===M.target-1)
  set(this.round,S.mode==='train'?'TRAINING':final?'FINAL':'ROUND '+M.round)
  let msg=M.phase==='intro'?(final?'FINAL ROUND':M.message):M.phase==='ko'?(M.timer>96?M.message.split('  ')[0]:M.message.includes('DRAW')?'DRAW':M.fighters.some(f=>f.victory&&f.damage===0)?'PERFECT!':name(M.fighters.find(f=>f.victory)?.id||'')+' WINS'):this.fightT>0?'FIGHT!':''
  if(this.notice.textContent!==msg){set(this.notice,msg);if(msg&&!S.reduce)this.notice.animate([{transform:'scale(1.5)',opacity:0},{transform:'scale(1)',opacity:1}],175)}

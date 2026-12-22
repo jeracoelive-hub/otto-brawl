@@ -3,7 +3,7 @@
  const lessons=[
  ['Move across the roof',f=>Math.abs(f.vx)>1],
  ['Jump, then jump again in the air',f=>!f.ground&&f.jumps===0],
- ['Use rising recovery • Up + B or Jump + Lift',f=>f.riseUsed],
+ ['Use rising recovery',f=>f.riseUsed],
  ['Hold guard on the ground',f=>f.state==='block'],
  ['Land a hit on the dummy',(_,op)=>op.damage>0]
  ]
@@ -26,18 +26,34 @@
    }).join('')
    panel.innerHTML='<strong>'+f.id.toUpperCase()+'　/　 MOVE DATA　 •　 60 TICKS PER SECOND</strong><table><thead><tr><th>MOVE</th><th>START</th><th>ACTIVE</th><th>END</th><th>DMG</th><th>COOL</th></tr></thead><tbody>'+rows+'</tbody></table><small>Base values • Projectiles show release timing • F8 closes</small>'
   }
-  if(panel.dataset.current!==(f.move||'')){
-   panel.dataset.current=f.move||''
-   for(const row of panel.querySelectorAll('tbody tr'))row.classList.toggle('current',row.dataset.move===f.move)
+  if(!panel.querySelector('canvas')){
+   panel.insertAdjacentHTML('beforeend','<aside><canvas width="256" height="160"></canvas><div></div></aside>')
+   for(const row of panel.querySelectorAll('tbody tr'))row.onclick=()=>scene.inspect=row.dataset.move
+  }
+  const key=f.move||scene.inspect||'jab',move=f.d.moves[key]
+  const t=Settings.reduce?move.wind:Math.floor(performance.now()/33)%(move.total+16)
+  const frame=Fighter.frameOf({id:f.id,state:'attack',d:f.d,move:key,t:Math.min(t,move.total-1)})
+  const ctx=panel.querySelector('canvas').getContext('2d')
+  if(ctx.last!==frame){
+   ctx.clearRect(0,0,256,160);ctx.drawImage(scene.textures.get(f.d.sheet).getSourceImage(),frame%8*256,Math.floor(frame/8)*160,256,160,0,0,256,160);ctx.last=frame
+  }
+  panel.querySelector('aside div').textContent=move.title+' • '+(move.next?'On contact + 2f: '+Object.keys(move.next).join(' / '):'No chain cancel')
+  if(panel.dataset.current!==key){
+   panel.dataset.current=key
+   for(const row of panel.querySelectorAll('tbody tr'))row.classList.toggle('current',row.dataset.move===key)
   }
  }
  function coach(scene){
   if(scene.take)return '1  Retry exchange   /   F2  Freeze   /   F3  Step'
-  if(scene.lesson==null)return 'F1  Boxes　 F2  Freeze　 F3  Step　 F4  Record　 F6  Loop　 F7  Guard after hit　 F8  Moves　 F9  Lesson'
+  if(scene.route)return (scene.verdict||Routes.patterns[scene.M.ids[1]].label)+'   /   1 Retry   /   Shift + 1 Exit'
+  if(scene.lesson==null)return 'Shift + 1  Rival drill　 F1  Boxes　 F2  Freeze　 F3  Step　 F4  Record　 F6  Loop　 F7 Guard　 F8 Moves　 F9 Lesson　 F10 Launch control'
+  const key=id=>Input.bindings.label(Input.MAP[0][id][0])
+  const pad=id=>Input.padOptions.name(0,id)
+  const labels=Input.connected(0)?['Stick',pad(2),'↑ + '+pad(1),pad(6),pad(0)]:[key('left')+' / '+key('right'),key('up'),key('up')+' + '+key('lift'),key('block'),key('light')]
   const step=lessons[scene.lesson]
   if(!step)return 'Lesson complete • F9 to close'
   if(scene.M.phase==='fight'&&step[1](...scene.M.fighters))scene.lesson++
-  return 'BASICS　'+Math.min(scene.lesson+1,5)+'/5　'+(lessons[scene.lesson]?.[0]||'Complete!')+'　 /　 F9 skip'
+  return 'BASICS　'+Math.min(scene.lesson+1,5)+'/5　'+(lessons[scene.lesson]?lessons[scene.lesson][0]+'   ['+labels[scene.lesson]+']':'Complete!')+'　 /　 F9 skip'
  }
  G.Drills={draw,coach}
 })(window)
