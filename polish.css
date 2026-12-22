@@ -36,3 +36,10 @@
 #ui .time.clutch b{color:#ff667d;text-shadow:0 0 18px #ff365577}
 #ui .roster .keys{line-height:1.45}
 @media(prefers-reduced-motion:reduce){#ui *,#ui *:before,#ui *:after{transition:none!important;animation:none!important}}
+#keyStudio .padView .kbRow{grid-template-columns:155px 1fr}
+#keyStudio .padView .kbRow strong{color:var(--tone)}
+#keyStudio .padView .kbRow span{text-align:left;color:#f1edff;font-size:17px;font-weight:600}
+#keyStudio .padView .kbTitle strong{grid-column:1/-1;letter-spacing:1.5px}
+#ui #keyStudio button[data-act=tap]{order:1;color:#130e22;background:#73edff}
+#keyStudio footer button[data-act=cancel]{order:2}
+#keyStudio footer button[data-act=save]{order:3}

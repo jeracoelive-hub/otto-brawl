@@ -58,7 +58,7 @@ function pair(a,b){
  send(p,'pair',{slot,ids,names:ps.map(x=>x.name||"Guest"),wins:g.wins,mode:g.mode})
  })
 }
-const keys='left right up down light heavy block dash special grab drive lift skill ult'.split(' ')
+const keys='left right up down light heavy block dash special grab drive lift skill ult walk slow burst low rise aimLeft aimRight evade smash hopAttack'.split(' ')
 function handle(p,msg){
  if(!msg||typeof msg!=='object')return
  const {type,mode,id,code}=msg

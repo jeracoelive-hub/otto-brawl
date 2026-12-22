@@ -16,3 +16,13 @@ Run the Dockerfile as one web service with HTTPS, WebSocket upgrades on /arena a
 Open Controls in the lobby or pause a local match. Select Player 1 (also used online) or Player 2, choose a key, and press its replacement. Delete clears an alternate while listening. Each key belongs to one action across both layouts. Choose Save changes to store both players on this browser. Reset both stages defaults for review. Esc cancels capture or backs out. Gamepad bindings remain fixed.
 
 Run `node keyboard.test.cjs` after building to test the keyboard input module.
+
+## Controller
+Press a button to connect a standard browser gamepad. The first pad is used online. Controls → Controller shows both the position guide and the optional stick-jump switch. Stick jump is off by default and saves per browser.
+
+- Tilt the left stick to walk, flick it to accelerate and hold down to fast fall.
+- Bottom face button attacks, right uses a special, left or top jumps. Tap for a short hop or press jump and attack together for a short-hop aerial.
+- Aim attacks up or down. Flick sideways with attack for a heavy hit. The right stick attacks once per flick and must return near center to rearm.
+- Side special drives forward, down special activates the fighter skill and up special rises once per landing.
+- Triggers shield, parry or air dodge. Flick sideways while shielding to dodge. Bumpers grab. L3 dashes, R3 uses a full ultimate.
+- Run `node controller.test.cjs` after building to exercise both pad slots and replay inputs through the online key filter.

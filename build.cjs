@@ -40,4 +40,24 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){I.bindings
 function connect(){`)
 edit("keys=cpu||dummy?'ENTER':p?'K':'F'","keys=S.mode==='pvp'?I.bindings.label(I.MAP[p].light[0]):'ENTER'")
 edit("'A / D　 SELECT　　　 ENTER　 LOCK'","'← / →　 SELECT　　　 ENTER　 LOCK'")
+edit(html.match(/  const PAD = .*?;\n/)[0],'')
+const oldPoll=html.slice(html.indexOf('  function poll() {'),html.indexOf('  function player(i) {'))
+edit(oldPoll,read('controller.js')+'\n')
+edit('o.okP = !!p.edge.ok;',`for(const k of extra){
+      if(p.edge[k])o[k+'P']=true
+      if((k==='walk'||k==='slow')&&p.now[k]&&(p.now.left||p.now.right)&&!m.left.concat(m.right).some(k=>held[k]))o[k]=true
+    }
+    o.okP = !!p.edge.ok;`)
+for(const k of ['up','down','left','right'])edit("pad('"+k+"')","pad('nav"+k[0].toUpperCase()+k.slice(1)+"')")
+edit('MAP, bindings };','MAP, bindings, padOptions, connected:i=>pads[i].index!=null };')
+edit("I.bindings.label(I.MAP[S.mode==='online'?0:p].ult[0])","(I.connected(S.mode==='online'?0:p)?'A+B':I.bindings.label(I.MAP[S.mode==='online'?0:p].ult[0]))")
+edit("I.bindings.label(I.MAP[p].light[0])","(I.connected(p)?'A':I.bindings.label(I.MAP[p].light[0]))")
+const fighterStart=html.indexOf('// Fighter state machine')
+const fighterEnd=html.indexOf('</script>',fighterStart)
+if(fighterStart<0||fighterEnd<fighterStart)throw Error('Missing fighter script')
+edit(html.slice(fighterStart,fighterEnd),read('5.js'))
+const refereeStart=html.indexOf('// Hit resolution and the round/match referee.')
+const refereeEnd=html.indexOf('</script>',refereeStart)
+if(refereeStart<0||refereeEnd<refereeStart)throw Error('Missing referee script')
+edit(html.slice(refereeStart,refereeEnd),read('6.js'))
 fs.writeFileSync('OTTO_BRAWL_ARENA.html',html)

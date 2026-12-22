@@ -21,16 +21,30 @@
  if(state!=='air'){f.wall=0;f.climb=0;f.kickTicks=0} f.state = state; f.t = 0; if (state !== 'attack') { f.move = null; } }
 
 function buffer(f,n){
- let key=n.ultP||n.heavyP&&n.block?'ultimate':n.grabP?'grab':n.skillP?'skill':n.driveP?'drive':n.liftP?'lift':n.specialP||n.heavyP&&n.down?'special':n.heavyP?'heavy':n.lightP?n.down?'low':'light':null
+ let key=n.riseP?'rise':n.hopAttackP?'hopAttack':n.smashP?'smash':n.lowP?'low':n.ultP||n.heavyP&&n.block?'ultimate':n.grabP?'grab':n.skillP?'skill':n.driveP?'drive':n.liftP?'lift':n.specialP||n.heavyP&&n.down?'special':n.heavyP?'heavy':n.lightP?n.down?'low':'light':null
  if(!key)return false
+ f.aim=n.aimLeftP?-1:n.aimRightP?1:0
  f.atkBuf=key;f.atkBufT=P.attackBuffer;return true
 }
 function activate(f,events){
  let key=f.atkBuf,k=typeof f.d[key]==='string'?f.d[key]:key
- if(!f.ground&&['light','heavy'].includes(key))k='air'
+ if(key==='rise'){
+  if(f.riseUsed)return false
+  k=f.cool.lift?'air':'lift'
+ }
+ if(key==='hopAttack')k='air'
+ if(key==='smash')k=f.d.heavy
+ if(!f.ground&&['light','heavy','smash'].includes(key))k='air'
  if(f.ground&&key==='heavy'&&f.state==='run'&&f.t>9)k='drive'
  const m=f.d.moves[k]
  if(k==='ultimate'&&f.meter<100||k==='special'&&f.specialCd||f.cool[k])return false
+ if(f.aim)f.dir=f.aim
+ if(key==='rise'||(key==='hopAttack'&&f.ground)){
+  f.vy=key==='rise'?-6.35:-f.d.jump*.7
+  if(key==='rise')f.riseUsed=true
+  f.ground=false;f.coyote=0;f.jumpBuf=0
+  events.push({type:'jump',f,air:key==='rise'})
+ }
  startMove(f,k);if(m.cool)f.cool[k]=m.cool
  events.push({type:'swing',f,heavy:m.heavy});return true
 }
@@ -95,7 +109,8 @@ function emit(f,m,foe){
     if (f.invuln > 0) f.invuln--; if(f.specialCd>0)f.specialCd--;
     if (f.dashCd > 0) f.dashCd--;
     if (f.drop > 0) f.drop--;
-    if(inp.dashP)f.dashBuf=6
+    if(f.ground)f.riseUsed=false
+    if(inp.dashP||(inp.evadeP&&!f.ground))f.dashBuf=6
     else if(f.dashBuf)f.dashBuf--
     if (inp.upP) f.jumpBuf = P.jumpBuffer; else if (f.jumpBuf > 0) f.jumpBuf--;
     for(let k in f.cool)if(f.cool[k])f.cool[k]--;
@@ -139,7 +154,12 @@ function emit(f,m,foe){
     } else if (f.state === 'block') {
       f.vx *= 0.7;
       if (foe) f.dir = foe.x >= f.x ? 1 : -1;
-      if (f.stun > 0) f.stun--; else if(f.atkBuf&&activate(f,events)){} else if (!inp.block || !f.ground) set(f, f.ground ? 'idle' : 'air');
+      if (f.stun > 0) f.stun--;
+      else if(f.dashBuf&&!f.dashCd){
+        if(mx)f.dir=mx
+        f.dashBuf=0;f.retreat=f.back;set(f,'dash');f.dashCd=P.dashCooldown
+        events.push({type:'dash',f})
+      }else if(f.atkBuf&&activate(f,events)){} else if (!inp.block || !f.ground) set(f, f.ground ? 'idle' : 'air');
     }
 
     if (free) {
@@ -148,7 +168,9 @@ function emit(f,m,foe){
         if(mx&&mx!==f.dir)f.turn=3;if (mx) f.dir = mx;
         const reversing=mx*f.vx<0;
         const acc = f.ground ? d.accel*(reversing?1.6:1) : d.airAccel*(reversing?1.25:1);
-        if (mx) f.vx += Math.max(-acc, Math.min(acc, mx * d.speed - f.vx));
+        const speed=d.speed*(inp.slow?.38:inp.walk?.68:1)
+        if(mx&&inp.burstP&&f.ground&&!inp.block)f.vx=mx*speed
+        else if (mx) f.vx += Math.max(-acc, Math.min(acc, mx * speed - f.vx));
         else f.vx -= Math.sign(f.vx) * Math.min(Math.abs(f.vx), f.ground ? d.friction : 0.07);
         if (f.dashBuf && f.dashCd === 0) { f.dashBuf=0; f.retreat=f.back;set(f, 'dash'); f.dashCd = P.dashCooldown; events.push({ type: 'dash', f }); }
         else if (f.atkBuf&&activate(f,events)){}

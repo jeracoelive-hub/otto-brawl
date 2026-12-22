@@ -89,7 +89,7 @@
     if (M.hitstop > 0) {
       M.hitstop--;
       // keep button presses made during hitstop, so cancels feel responsive
-      M.fighters.forEach((f, i) => { const n = inputs[i] || {}; F.buffer(f,n); if(n.dashP)f.dashBuf=6; if (n.upP) f.jumpBuf = C.phys.jumpBuffer; });
+      M.fighters.forEach((f, i) => { const n = inputs[i] || {}; F.buffer(f,n); if(n.dashP||(n.evadeP&&!f.ground))f.dashBuf=6; if (n.upP) f.jumpBuf = C.phys.jumpBuffer; });
       return;
     }
     const live = M.phase === 'fight';
