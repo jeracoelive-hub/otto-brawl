@@ -6,7 +6,7 @@ async function start(){
  server=spawn(process.execPath,['server.cjs'],{env:{...process.env,DB_PATH:tmp+'/db',PORT:port},stdio:['ignore','pipe','inherit']})
  await require('node:events').once(server.stdout,'data')
 }
-async function client(session){
+async function client(session,token){
  const ws=new WS('ws://'+host+'/arena',{origin:'http://'+host})
  await require('node:events').once(ws,'open')
  const pending=[],inbox=[]
@@ -18,7 +18,7 @@ async function client(session){
  const next=()=>inbox.length?Promise.resolve(inbox.shift()):new Promise(r=>pending.push(r))
  const send=(type,data)=>ws.send(JSON.stringify({type,...data}))
  const call=(type,data)=>{send(type,data);return next()}
- return {ws,next,send,call,hello:await call('hello',{session})}
+ return {ws,next,send,call,hello:await call('hello',{session,token})}
 }
 async function run(){
  await start()
@@ -29,17 +29,42 @@ async function run(){
  const pair=await b.call('play',{...match,mode:'custom',code:room.code})
  assert.equal(pair.wins,2);assert.equal((await a.next()).slot,0)
  await a.call('leave');await b.next()
+ const link=await a.call('play',{...match,mode:'custom',wins:1,arena:'train'})
+ const info=await b.call('preview',{code:link.code})
+ assert(info.open&&info.arena==='train'&&info.wins===1)
+ const invite=await b.call('play',{...match,mode:'custom',code:link.code})
+ const hostPair=await a.next()
+ assert.equal(invite.match,hostPair.match)
+ a.send('ready');b.send('ready')
+ await new Promise(r=>setTimeout(r,180))
+ b.ws.terminate();assert.equal((await a.next()).type,'network')
+ const rejoined=await client(null,b.hello.token)
+ const state=await rejoined.call('resume',{ticket:invite.ticket,match:invite.match})
+ assert.equal(state.type,'snapshot');assert.equal(JSON.parse(state.state).arena,'train')
+ assert.equal((await a.next()).type,'network')
+ a.send('input',{keys:{left:true,down:true},match:invite.match,seq:2})
+ a.send('input',{keys:{},match:invite.match,seq:1})
+ assert.equal((await a.next()).w,1)
+ assert.equal((await rejoined.next()).w,1)
+ assert.equal((await a.call('rematch',{match:invite.match})).type,'rematch')
+ await rejoined.next()
+ const again=await rejoined.call('rematch',{match:invite.match})
+ assert.equal(again.type,'pair');assert.notEqual(again.match,invite.match)
+ assert.equal((await a.next()).arena,'train')
+ await a.call('leave');await rejoined.next()
+ rejoined.ws.close()
+ const b2=await client()
  const creds={name:'Alpha',password:require('node:crypto').randomUUID()}
  const acc=await a.call('register',creds)
  assert(acc.session)
- assert.equal((await b.call('register',creds)).type,'notice')
- await b.call('register',{...creds,name:'Beta'})
- await Promise.all([a.call('play',match),b.call('play',match)])
- await Promise.all([a.next(),b.next()])
- a.send('ready');b.send('ready')
+ assert.equal((await b2.call('register',creds)).type,'notice')
+ await b2.call('register',{...creds,name:'Beta'})
+ await Promise.all([a.call('play',match),b2.call('play',match)])
+ await Promise.all([a.next(),b2.next()])
+ a.send('ready');b2.send('ready')
  await new Promise(r=>setTimeout(r,150))
- await b.call('leave');assert.equal((await a.next()).rating,1016)
- a.ws.close();b.ws.close()
+ await b2.call('leave');assert.equal((await a.next()).rating,1016)
+ a.ws.close();b2.ws.close()
  server.kill();await require('node:events').once(server,'exit');await start()
  const c=await client(acc.session)
  assert.equal(c.hello.name,'Alpha')
@@ -50,7 +75,7 @@ async function run(){
  assert.equal((await d.call('login',{...creds,password:'invalid_password'})).type,'notice')
  assert.equal((await d.call('login',creds)).rating,1016)
  d.ws.close();c.ws.close()
- console.log('Private room, rank gate, forfeit, restart, sessions, history, leaderboard and login passed')
+ console.log('Private room, preview, rematch, reconnect, stale input, rank gate, forfeit, restart, sessions, history, leaderboard and login passed')
 }
-const timeout=setTimeout(()=>{server?.kill();process.exit(1)},15000)
+const timeout=setTimeout(()=>{server?.kill();process.exit(1)},30000)
 run().finally(()=>{clearTimeout(timeout);server?.kill();fs.rmSync(tmp,{recursive:true,force:true})})

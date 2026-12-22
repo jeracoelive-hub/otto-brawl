@@ -45,3 +45,41 @@
 #keyStudio footer button[data-act=save]{order:3}
 #ui .curtain{position:absolute;inset:0;z-index:60;background:#090821f2;display:grid;place-items:center;pointer-events:auto;color:#80f4ff;text-align:center;letter-spacing:3px}
 #ui .curtain progress{display:block;margin:20px auto;width:430px;accent-color:#ffcc45}
+#ui .hub header{height:118px}
+#ui .hub .mark{height:108px;width:202px}
+#ui .hub header strong{font-size:25px}
+#ui .hub .mode{height:416px}
+#ui .hub .mode.hot{box-shadow:0 10px 32px #02011899}
+#ui .hub .rail{margin-top:20px}
+#ui .hub .rail .quick{font-size:22px}
+#ui .hub .msg{display:flex;justify-content:center;gap:20px;align-items:center;height:45px;color:#eeeaff;font-size:16px}
+#ui .hub .info{gap:10px;padding:24px 30px}
+#ui .hub .info .action{font-size:19px;height:56px}
+#ui .hub .detail{height:508px}
+#ui .hub button:focus-visible{outline-offset:-5px}
+#ui .hub .info .intel{font-size:16px;line-height:1.35;color:#9cf8ff}
+#ui .stageSwitch{font:bold 17px Arial;letter-spacing:1px;padding:10px 22px;background:#ffcb4a;color:#10112b}
+#ui .roster:has(.stageSwitch){top:54px}
+#ui .roster:has(.stageSwitch) .keys{margin:10px 0}
+#ui .scorecard{top:48px;right:58px;width:570px;border:1px solid #776ca4;border-top:5px solid #ffc646;background:linear-gradient(148deg,#18102efc,#07071efc)}
+#ui .scorecard h2{font-size:33px}
+#ui .scorecard .list{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:15px}
+#ui .scorecard .list button{height:53px;padding:0 12px;font-size:19px}
+#ui .scorecard .row{height:29px;font-variant-numeric:tabular-nums}
+#ui .scorecard .row span:first-child{color:#74edff}
+#ui .scorecard .row span:last-child{color:#ffcf69}
+#ui .verdict{border-left:3px solid #81ebff;padding:13px 16px;background:#212344;margin-top:17px;font:600 17px/1.35 Arial}
+#rematchNote{font:700 15px Arial;margin-top:11px;color:#ffcf69}
+#pips{position:absolute;top:calc(123px - var(--dy));left:28px;right:28px;display:flex;justify-content:space-between;font:900 14px Arial;letter-spacing:1px;text-transform:uppercase}
+#pips span:not(:empty){background:#07051adc;color:#72f2ff;padding:4px 9px}
+#pips span:last-child:not(:empty){color:#ffd267}
+#netnote,#labline,#labhelp{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);font:700 16px monospace;color:#ffd563;background:#09061ae8;white-space:nowrap;padding:9px 18px;max-width:1240px;overflow:hidden}
+#labhelp{bottom:64px;color:#e0e1ff;font:700 15px Arial}
+#netnote:empty,#labline:empty,#labhelp:empty{display:none}
+#labMoves{position:absolute;top:150px;left:28px;background:#08061af5;padding:18px 22px;color:#eceafa;border-top:3px solid #80f3ff;font:600 16px Arial}
+#labMoves table{width:100%;margin:10px 0;border-collapse:collapse}
+#labMoves td,#labMoves th{text-align:right;padding:5px 8px;border-bottom:1px solid #343052;font-variant-numeric:tabular-nums}
+#labMoves th:first-child{text-align:left}#labMoves strong,#labMoves thead{color:#8aedff}
+#labMoves tr.current{color:#130c24;background:#ffd348}
+#ui .time b,#ui .pct b{font-variant-numeric:tabular-nums}
+#ui .shout{top:151px}

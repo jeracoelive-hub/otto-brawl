@@ -116,7 +116,7 @@ function emit(f,m,foe){
     for(let k in f.cool)if(f.cool[k])f.cool[k]--;
     for(let key of ['brake','turn','recover','spawn'])if(f[key])f[key]--
     f.back=foe&&(Number(!!inp.right)-Number(!!inp.left))*(foe.x-f.x)<0
-    if(f.shield)f.shield--;if(f.land)f.land--;f.crouch=inp.down
+    if(f.shield)f.shield--;if(f.land)f.land--;f.crouch=!!inp.down
     if(buffer(f,inp)){} else if (f.atkBufT > 0) f.atkBufT--; else f.atkBuf = null;
     if (f.state !== 'block') f.guard = Math.min(C.combat.guard.max, f.guard + C.combat.guard.regen);
 

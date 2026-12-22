@@ -28,7 +28,7 @@ function build(web){
  out[5]+='\n;'+source('timeline')
  out[7]=source('input')
  out[8]='window.SOUND_BANK='+(web?'null':bank)+';window.AUDIO_URL='+JSON.stringify(web?resource(bank,'json'):null)+';window.SCORE='+score+';'+source('audio')
- out[10]=source('menus')
+ out[10]=source('lab')+';'+source('menus')
  out[11]=source('stage')
  out[13]=source('fight')
  let i=0

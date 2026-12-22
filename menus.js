@@ -76,7 +76,16 @@ function settings(host,back,where=root){
 }
 /*@editor*/
 const modes=['casual','ranked','custom'], colors=['#59eaff','#ffcd46','#f17aff']
-const N=G.Arena={online:false,frames:[],pick:'joey',wins:3,send(type,data={}){
+const intel={
+ joey:'Bait the landing. A missed grab leaves you exposed.',
+ nick:'Confirm the first jab. A reckless dash is easy to punish.',
+ landon:'Own the edge of your swing. Watch the space inside it.',
+ logan:'Mine the approach. Keep moving while your barrier recharges.'
+}
+const invite=location.hash.match(/^#room=([0-9A-F]{6})$/i)?.[1].toUpperCase()
+const stageName=k=>k==='train'?'Last Train':'Rooftops'
+const N=G.Arena={arena:'roof',online:false,frames:[],pick:'joey',wins:3,send(type,data={}){
+ if(type==='input'){data.match=this.match;data.seq=++this.seq;data.intended=this.tick+1}
  if(this.ws?.readyState===1)this.ws.send(JSON.stringify({type,...data}))
 },cancel(){this.send('leave');this.active=false;this.menu.show('title')}}
 function releaseOnline(){
@@ -90,14 +99,18 @@ function connect(){
  ws.onopen=()=>{let token,session;try{token=localStorage.ottoGuest;session=localStorage.ottoSession}catch{}N.send('hello',{token,session})}
  ws.onclose=()=>{
  N.online=false;N.name=null;document.querySelector('#profile')?.remove()
- if(N.active)exit('Connection lost')
+ if(N.active&&N.ticket&&N.menu?.scene.get('Fight').scene.isActive()){
+  N.rejoining=true;N.note='Reconnecting • controls suspended';N.frames=[]
+  clearTimeout(N.disconnectTimer)
+  N.disconnectTimer=setTimeout(()=>{if(N.rejoining)exit('Lost connection')},10500)
+ }else if(N.active)exit('Connection lost')
  else refresh()
- setTimeout(connect,3500)
+ setTimeout(connect,N.rejoining?850:3500)
  }
  ws.onmessage=e=>{
  const m=JSON.parse(e.data)
  if(m.type==='frame'){
- if(N.active)N.frames.push(m.inputs)
+ if(N.active&&m.match===N.match)N.frames.push(m)
  if(N.frames.length>1800){N.send('leave');exit('Match ended • Client too far behind')}
  return
  }
@@ -106,17 +119,38 @@ function connect(){
  N.name=m.name;N.secure=m.secure
  try{if(m.token)localStorage.ottoGuest=m.token;if(m.session)localStorage.ottoSession=m.session;else localStorage.removeItem('ottoSession')}catch{}
  document.querySelector('#profile')?.remove()
- N.online=true;refresh();return
+ N.online=true
+ if(N.rejoining){N.send('resume',{ticket:N.ticket,match:N.match});return}
+ if(invite&&!N.previewed){N.previewed=true;N.send('preview',{code:invite})}
+ refresh();return
  }
  if(m.type==='pong'){N.ping=Math.round(performance.now()-N.sent);const el=document.querySelector('#ping');if(el){el.textContent=N.ping+' ms';el.dataset.slow=N.ping>150;el.title='Round-trip latency to the server'};return}
  if(m.type==='stats')return showStats(m)
  if(m.type==='notice'){const el=document.querySelector('#notice');if(el)el.textContent=m.reason;return}
+ if(m.type==='preview'){
+  if(m.open){N.invite=m;N.wins=m.wins;N.arena=m.arena;if(N.menu?.screen==='title')N.menu.show('custom')}
+  else{N.msg='Invitation unavailable • room full, closed or expired';refresh()}
+  return
+ }
+ if(m.type==='rematch'){const el=$('#rematchNote');if(el)el.textContent=m.note;return}
+ if(m.type==='pair'&&N.asking){N.active=true;N.asking=false}
  if(!N.active)return
+ if(m.type==='network'){N.note=m.note;return}
+ if(m.type==='snapshot'&&m.match===N.match){
+  const f=N.menu.scene.get('Fight')
+  N.frames=[];N.tick=m.tick;N.prev=null;N.note='';N.ticket=m.ticket||N.ticket
+  N.rejoining=false;clearTimeout(N.disconnectTimer)
+  f.M=Timeline.restore(m.state);f.tape=new Timeline.Tape();f.camera.update(f.M.fighters,true)
+  I.bindings.flush();return
+ }
  if(m.type==='exit')exit(m.reason+(m.w>=0?(N.slot===m.w?' • You win':' • You lose'):'')+(m.change?' • '+(m.change>0?'+':'')+m.change+' rating':''))
  if(m.type==='waiting'){N.code=m.code;N.menu.show('waiting')}
  if(m.type==='pair'){
+ N.invite=null;N.ticket=m.ticket;N.match=m.match;N.tick=0;N.seq=0;N.note='';S.arena=m.arena
  N.names=m.names;N.slot=m.slot;N.frames=[];N.prev=null;N.result=null;N.quit=0
- S.mode='online';S.ids=m.ids;C.rules.roundsToWin=m.wins;N.menu.show('vs')
+ S.mode='online';S.ids=m.ids;C.rules.roundsToWin=m.wins
+ const old=N.menu.scene.get('Fight')
+ if(old.scene.isActive())old.leave('vs');else N.menu.show('vs')
  }
  if(m.type==='result'){N.result=m;N.active=false;report()}
  }
@@ -127,7 +161,7 @@ function report(){
 }
 function refresh(){if(N.menu?.loadingRoster)return;if(['title',...modes].includes(N.menu?.screen))N.menu.show(N.menu.screen)}
 function exit(reason){
- N.active=false;N.msg=reason
+ N.active=false;N.rejoining=false;N.ticket=null;N.msg=reason
  const fight=N.menu.scene.get('Fight')
  if(fight.scene.isActive())fight.leave('title')
  else if(N.menu.screen==='starting')N.abort=true
@@ -193,7 +227,7 @@ const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[k]+'
 function hub(menu,screen){
  N.menu=menu
  const home=screen==='title',wait=screen==='waiting',mode=wait?N.mode:screen,index=modes.indexOf(mode)
- if(home){S.mode='pvp';C.rules.roundsToWin=3}
+ if(home){S.arena='roof';S.mode='pvp';C.rules.roundsToWin=3}
  const status='<div class="connection '+(N.online?'live':'')+'">'+(N.online?'ONLINE <small id="ping">'+(N.ping!=null?N.ping+' ms':'')+'</small>':'LOCAL PLAY')+'</div>'
  const head='<header><div class="mark"></div><strong>'+(home?'Play':mode)+'</strong>'+status+(N.online&&!wait?'<button class="tool" data-go="profile">'+(N.name||'Account')+'</button>':'')+(home?['controls','settings'].map(k=>'<button class="tool" data-go="'+k+'">'+icon(k)+k+'</button>').join(''):'<button class="tool" data-go="back">‹　 Lobby</button>')+'</header>'
  const local=(k,label)=>'<button class="quick" data-go="'+k+'">'+icon(k)+label+'</button>'
@@ -204,39 +238,41 @@ function hub(menu,screen){
  html=row(modes.map((k,i)=>'<button class="mode" data-go="'+k+'" style="--accent:'+colors[i]+';--x:'+i*50+'%"><span class="copy"><span class="tag">'+['01　/　UNRATED','02　/　COMPETITIVE','03　/　PRIVATE'][i]+'</span><b>'+k+'</b><span class="sub">'+['Quick 1v1 matches',N.online?division(N.rating)+' · '+N.rating+' Elo':'Climb the ladder',N.online?'Create or join a room':'Set your own rules'][i]+'</span></span><i>›</i></button>').join(''))+
  '<div class="strip rail">'+local('pvp','Local versus')+local('cpu','Vs computer')+local('train','Training')+'</div>'
  }else if(wait){
- html='<div class="wait"><div class="portrait" style="'+style(N.pick)+'"></div><p class="tag">'+(N.code?'SHARE ROOM CODE':'SEARCHING FOR A RIVAL')+'</p><h1>'+(N.code||'00:00')+'</h1><p>'+name(N.pick)+'　 /　 '+(N.code?'WAITING FOR PLAYER 2':'1V1')+'</p><div style="display:flex;justify-content:center;gap:18px">'+(N.code?'<button class="quick" data-go="copy">Copy code</button>':'')+'<button class="quick" data-go="back">Cancel</button></div></div>'
+ html='<div class="wait"><div class="portrait" style="'+style(N.pick)+'"></div><p class="tag">'+(N.code?'SHARE ROOM CODE':'SEARCHING FOR A RIVAL')+'</p><h1>'+(N.code||'00:00')+'</h1><p>'+name(N.pick)+'　 /　 '+(N.code?'WAITING FOR PLAYER 2':'1V1')+'</p><div style="display:flex;justify-content:center;gap:18px">'+(N.code?'<button class="quick" data-go="copy">Copy invite</button>':'')+'<button class="quick" data-go="back">Cancel</button></div></div>'
  }else{
  const custom=index===2,rank=index===1
- const desc=['Unrated 1v1. First to three wins.','First to three wins. Leaving a live match counts as a loss.','Choose the wins needed to take the set. Joining uses the host’s rules.'][index]
- html='<div class="detail"><div class="lineup">'+ids.map(k=>'<button class="fighter" style="'+style(k)+'" data-go="'+k+'"><div class="portrait"></div><span>'+k+'</span></button>').join('')+'</div><div class="info"><div class="tag" id="subtitle"></div><h1 id="chosen"></h1><p>'+desc+'</p>'+
- (custom?row(act('wins','First to '+N.wins)+act('pvp','Local versus')):'')+
- (N.online?(custom?row(act('host','Create room',true))+row('<input aria-label="Room code" maxlength="6" placeholder="Code" autocomplete="off" spellcheck="false">'+act('join','Join room')):row(act('find',rank?(N.name?'Find ranked match':'Sign in to rank'):'Find casual match',true))):'<p>Open the game through the OTTO BRAWL server for '+(custom?'private rooms.':rank?'ranked matchmaking.':'online matchmaking.')+'</p>')+
+ const desc=['Unrated 1v1. First to three wins.','First to three wins. Leaving a live match counts as a loss.',N.invite?'Invite • '+stageName(N.invite.arena)+' • First to '+N.invite.wins+'. Pick a fighter and join.':'Set the arena and wins, or enter a room code.'][index]
+ html='<div class="detail"><div class="lineup">'+ids.map(k=>'<button class="fighter" style="'+style(k)+'" data-go="'+k+'"><div class="portrait"></div><span>'+k+'</span></button>').join('')+'</div><div class="info"><div class="tag" id="subtitle"></div><h1 id="chosen"></h1><p class="intel"></p><p>'+desc+'</p>'+
+ (custom?row(act('wins','First to '+N.wins)+act('arena',stageName(N.arena))):'')+
+ (N.online?(custom?row(act('host','Create room',true)+act('pvp','Local versus'))+row('<input aria-label="Room code" maxlength="6" placeholder="Code" autocomplete="off" spellcheck="false">'+act('join','Join room')):row(act('find',rank?(N.name?'Find ranked match':'Sign in to rank'):'Find casual match',true))):'<p>Open the game through the OTTO BRAWL server for '+(custom?'private rooms.':rank?'ranked matchmaking.':'online matchmaking.')+'</p>')+
  (!custom?row(act('cpu',rank?'Practice vs CPU':'Vs computer')+act('pvp','Local versus')):'')+'</div></div>'
  }
  page(head+html+'<div class="msg" role="status"></div>','city hub')
  $('.hub').style.setProperty('--accent',colors[index]||colors[0])
- $('.msg').textContent=N.msg||'';N.msg=''
- const back=()=>{if(wait)N.cancel();else menu.show('title')}
+ $('.msg').textContent=N.msg||(home?'MIDNIGHT DISTRICT    /    '+(I.connected(0)?'GAMEPAD':'KEYBOARD')+'    •    Training → F9 lessons   /   Custom → Last Train':'');N.msg=''
+ const back=()=>{if(wait)N.cancel();else{N.invite=null;menu.show('title')}}
  function pick(k){
- N.pick=k;$('#chosen').textContent=k;$('#subtitle').textContent=titles[ids.indexOf(k)].toUpperCase()+(index===1&&N.online?'　 /　 '+N.rating+' ELO':'')
+ N.pick=k;$('.intel').textContent=intel[k];$('#chosen').textContent=k;$('#subtitle').textContent=titles[ids.indexOf(k)].toUpperCase()+(index===1&&N.online?'　 /　 '+N.rating+' ELO':'')
  for(const b of all('.fighter'))b.classList.toggle('picked',b.dataset.go===k)
  }
  if(!home&&!wait)pick(N.pick)
  function action(k){
  if(menu.loadingRoster)return
+ if(home&&k!=='profile')N.focus=k
  if(!G.rosterReady&&['train','pvp','cpu','host','join','find'].includes(k))return G.loadRoster(menu,()=>action(k))
  A.play('ui')
  if(k==='profile'||(k==='find'&&mode==='ranked'&&!N.name))return openProfile()
  if(k==='back')return back()
  if(k==='copy'){
    const b=$('[data-go=copy]')
-   try{navigator.clipboard.writeText(N.code).then(()=>b.textContent='Copied',()=>b.textContent=N.code)}catch{b.textContent=N.code}
+   try{navigator.clipboard.writeText(location.origin+location.pathname+'#room='+N.code).then(()=>b.textContent='Copied',()=>b.textContent=N.code)}catch{b.textContent=N.code}
    return
  }
  if(ids.includes(k)){pick(k);A.pick(k,false);return}
+ if(k==='arena'){N.arena=N.arena==='roof'?'train':'roof';$('[data-go=arena]').textContent=stageName(N.arena);return}
  if(k==='wins'){N.wins=N.wins%3+1;$('[data-go=wins]').textContent='First to '+N.wins;return}
  if(['pvp','cpu','train'].includes(k)){
- S.mode=k;C.rules.roundsToWin=index===2?N.wins:3
+ S.arena=index===2?N.arena:'roof';S.mode=k;C.rules.roundsToWin=index===2?N.wins:3
  if(!home){S.ids[0]=N.pick;if(S.ids[1]===N.pick)S.ids[1]=ids[(ids.indexOf(N.pick)+1)%4]}
  return menu.show('select')
  }
@@ -244,18 +280,19 @@ function hub(menu,screen){
  let code=k==='join'?$('input').value.trim().toUpperCase():null
  if(k==='join'&&!/^[A-F0-9]{6}$/.test(code)){$('.msg').textContent='Enter the six-character room code.';$('input').focus();return}
  N.mode=mode;N.active=true;N.slot=-1;N.code=null;N.since=Date.now()
- N.send('play',{mode,code,id:N.pick,wins:N.wins});menu.show('waiting');return
+ N.send('play',{mode,code,id:N.pick,wins:N.wins,arena:N.arena});menu.show('waiting');return
  }
  menu.show(k==='settings'?'options':k)
  }
- const field=$('input')
+ const field=$('input');if(field&&N.invite)field.value=N.invite.code
  if(field)field.onkeydown=e=>{if(e.repeat)return;if(e.key==='Enter')action('join');if(e.key==='Escape')field.blur()}
  const buttons=all('.hub button')
  let cur
  function mark(b){cur?.classList.remove('hot');cur=b;b.classList.add('hot')}
  buttons.forEach(b=>{b.onmouseenter=()=>{if(cur!==b)A.play('ui');mark(b)};b.onclick=()=>action(b.dataset.go)})
- mark($('[data-go="'+(home?'casual':wait?'back':N.pick)+'"]'))
+ mark($('[data-go="'+(home?N.focus||'casual':wait?'back':N.pick)+'"]')||buttons[0])
  menu.list={update(m){
+ if(!home&&!wait&&mode==='custom'&&N.invite&&m.ok&&ids.includes(cur.dataset.go)){pick(cur.dataset.go);mark($('[data-go=join]'));return}
  if(wait&&!N.code){const n=Math.floor((Date.now()-N.since)/1000);$('.wait h1').textContent=[Math.floor(n/60),n%60].map(x=>String(x).padStart(2,'0')).join(':')}
  if(m.back&&!home)return back()
  if(m.ok&&!m.left&&!m.right&&!m.up&&!m.down)return cur.click()
@@ -272,7 +309,7 @@ function hub(menu,screen){
 
 class Menu extends Phaser.Scene{
  constructor(){super('Menu')}
- create(){this.show(this.startScreen||'title');this.startScreen=null;G.loaded()}
+ create(){this.show(this.startScreen||(N.invite?'custom':'title'));this.startScreen=null;G.loaded()}
  show(screen){
  A.panel(screen);this.screen=screen;this.list=null
  const back=()=>this.show('title')
@@ -283,6 +320,11 @@ class Menu extends Phaser.Scene{
  this.locks=[false,false];this.picks=S.ids.slice()
  this.focus=0
  page('<section class="duel a"></section><section class="duel b"></section><div class="roster"><h1>CHOOSE YOUR<br><em>FIGHTER</em></h1><button class="tab">P1</button><button class="tab">'+(S.mode==='pvp'?'P2':S.mode==='cpu'?'CPU':'DUMMY')+'</button><div class="grid"></div>'+(S.mode==='cpu'?'<button class="level"></button>':'')+'<div class="keys">'+(S.mode==='pvp'?[0,1].map(p=>'P'+(p+1)+'　'+['left','right','light'].map(a=>I.bindings.label(I.MAP[p][a][0])).join(' / ')).join('<br>'):'← / →　 SELECT　　　 ENTER　 LOCK')+'</div></div><button id="back">‹ BACK</button>','select')
+ if(S.mode==='train'){
+  const btn=document.createElement('button');btn.className='stageSwitch'
+  const show=()=>btn.textContent='Tab  /  '+stageName(S.arena)
+  btn.onclick=()=>{S.arena=S.arena==='train'?'roof':'train';show()};show();$('.roster').append(btn)
+ }
  $('#back').onclick=back;this.cards=all('.duel');this.card(0);this.card(1)
  }
  if(screen==='vs'){
@@ -325,6 +367,7 @@ class Menu extends Phaser.Scene{
  update(t){
  I.poll();if(this.loadingRoster){I.clear();return}if(document.querySelector('#profile')){I.clear();return}let m=I.menu();
  if(this.screen==='select'){
+ if(S.mode==='train'&&m.stage)$('.stageSwitch').click()
  this.cards.forEach((el,p)=>{
  let id=el.dataset.peek||this.picks[p],ctx=el.querySelector('canvas').getContext('2d'),arr=this.locks[p]?CLIPS[id].victory||CLIPS[id].idle:CLIPS[id].idle,n=arr[Math.floor(t/116)%arr.length]
  if(ctx.last===id+n)return;ctx.last=id+n;ctx.setTransform(p?-1:1,0,0,1,p?256:0,0);ctx.clearRect(0,0,256,160);ctx.drawImage(this.textures.get(id).getSourceImage(),n%8*256,Math.floor(n/8)*160,256,160,0,0,256,160)})
@@ -348,6 +391,7 @@ class Hud extends Phaser.Scene{
  create(){
  this.g=true;this.pauseList=null;this.fightT=0;this.tt=[0,0]
  root.innerHTML=S.ids.map((id,p)=>'<div style="'+style(id)+';'+(p?'right':'left')+':23px" class="pbar '+(p?'right':'')+'"><div class="portrait rev"></div><div class="upper"><b class="rev">'+id+'</b><span class="rev">'+(p&&S.mode==='cpu'?'CPU':p&&S.mode==='train'?'BOT':S.mode==='online'?(p===N.slot?'YOU':N.names[p].slice(0,10)):'P'+(p+1))+'</span><div class="wins"></div></div><div class="pct rev"><b>0</b><small>%</small></div><div class="meter guard"><i></i></div><div class="meter charge"><i></i></div><div class="status rev"></div></div><div class="shout display" style="'+(p?'right':'left')+':40px"></div><div class="move display" style="'+style(id)+';'+(p?'right':'left')+':24px"></div>').join('')+'<div class="time"><b></b><div></div></div><div class="notice display"></div><div id="modal"></div>'
+ root.insertAdjacentHTML('beforeend','<div id="labMoves" hidden></div><div id="labhelp"></div><div id="netnote"></div><div id="labline"></div><div id="pips"><span></span><span></span></div>')
  this.bars=all('.pbar').map(el=>({wins:el.querySelector('.wins'),status:el.querySelector('.status'),pct:el.querySelector('.pct b'),fills:el.querySelectorAll('i')}))
  this.shouts=all('.shout');this.moves=all('.move');this.notice=$('.notice');this.clock=$('.time b');this.round=$('.time div')
  this.events.once('shutdown',()=>{this.g=null;this.pauseList=null})
@@ -356,6 +400,12 @@ class Hud extends Phaser.Scene{
  combo(p,n){this.shout(p,n+' HITS')}
  draw(M){
  if(this.pauseList)return
+ $('#netnote').textContent=S.mode==='online'?N.note||'':''
+ const fight=this.scene.get('Fight')
+ if(S.mode==='train'){set($('#labline'),fight.labStatus());set($('#labhelp'),Drills.coach(fight));Drills.draw(fight)}
+ const pips=$('#pips').children
+ M.fighters.forEach((f,i)=>{const text=(f.ground?'':(f.jumps?'◆ Jump':'◇ Jump')+'   '+(f.riseUsed?'◇ Rise':'◆ Rise'));set(pips[i],text)})
+
  M.fighters.forEach((f,p)=>{
  let {wins,status,fills,pct}=this.bars[p]
  set(wins,'◆'.repeat(M.wins[p])+'◇'.repeat(C.rules.roundsToWin-M.wins[p]))
@@ -396,7 +446,24 @@ class Hud extends Phaser.Scene{
  const fight=this.scene.get('Fight'),m=fight.M,p=m.winner,id=S.ids[p],st=fight.stats
  const rows=[['Damage',...st.map(q=>Math.round(q.damage))],['Hits',...st.map(q=>q.hits)],['Best combo',...st.map(q=>q.best)],['Blocks',...st.map(q=>q.blocks)],['Parries',...st.map(q=>q.parry)],['Specials',...st.map(q=>q.special)],['Ultimates',...st.map(q=>q.ultimate)],['Ring-outs won',...st.map(q=>q.out)]]
  page('<div class="winner portrait" style="'+style(id)+'"></div><div style="position:absolute;left:52px;bottom:72px"><span class="eyebrow">'+(S.mode==='online'?(p===N.slot?'YOU WIN':'RIVAL WINS'):p&&S.mode==='cpu'?'CPU VICTORY':('PLAYER '+(p+1)+' VICTORY'))+'</span><h1 style="font-size:109px">'+id+'</h1><span class="eyebrow">'+titles[ids.indexOf(id)]+'</span></div><div class="surface scorecard"><div class="eyebrow">MATCH REPORT　 /　 '+Math.floor(fight.elapsed/60)+' S'+(S.mode==='online'&&N.mode==='ranked'?'<span id=rankDelta></span>':'')+'</div><h2 style="margin:12px 0">'+name(S.ids[0])+'　<em>'+m.wins.join(' – ')+'</em>　'+name(S.ids[1])+'</h2>'+rows.map(([n,a,b])=>'<div class="row"><span>'+a+'</span><span>'+n+'</span><span>'+b+'</span></div>').join('')+'<div class="list"></div></div>','city',host)
- if(S.mode==='online'){items=items.slice(-1);report()}
+ const loser=m.fighters[1-p],online=S.mode==='online'
+ const reason=loser.out?(loser.jumps>0?'P'+(2-p)+' went out with a jump left.':!loser.riseUsed?'P'+(2-p)+' went out with rising recovery available.':'P'+(2-p)+' spent both jump and rising recovery.'):'Time • '+m.fighters[p].damage+'% vs '+loser.damage+'%'
+ const summary=document.createElement('div')
+ summary.className='verdict';summary.textContent=reason
+ $('.scorecard .list').before(summary)
+ const note=document.createElement('div');note.id='rematchNote';$('.scorecard').append(note)
+ function dismiss(){if(online){N.asking=false;N.send('dismiss')}}
+ if(online){
+  items=[{label:'Rematch',go:()=>{
+   if(!N.online){note.textContent='Offline • return to lobby';return}
+   N.asking=true;N.send('rematch',{match:N.match})
+  }},{label:'Change fighter',go:()=>{dismiss();fight.leave(N.mode)}},{label:'Lobby',go:()=>{dismiss();fight.leave('title')}}];report()
+ }
+ if(fight.clip)items.splice(1,0,{label:'Practice last 5s',go:()=>{
+   dismiss()
+   S.practice={clip:fight.clip,slot:online?N.slot:S.mode==='cpu'?0:1-p}
+   S.mode='train';this.closeMenu();fight.scene.restart()
+ }})
  this.pauseList=new List($('.list'),items.map(o=>[o.label,o.go]));A.play('victory')
  }
 }

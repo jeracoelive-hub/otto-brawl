@@ -72,14 +72,26 @@
   class Fight extends Phaser.Scene {
     constructor() { super('Fight'); }
     create() {
-      this.M = G.Match.create(S.ids.slice()); this.acc = 0; this.paused = false; this.debug = false; this.tickNo = 0; this.manual = false;
+      this.M = G.Match.create(S.ids.slice(),C.rules.roundsToWin,S.arena); this.acc = 0; this.paused = false; this.debug = false; this.tickNo = 0; this.manual = false;
+      this.tape=new Timeline.Tape();this.clip=null;this.take=S.practice;S.practice=null
+      this.lesson=null;this.showMoves=false;this.guardAfter=false;this.advance=false
+      this.rec=false;this.playback=false;this.samples=[];this.cursor=0;this.history=[]
+      if(this.take)this.restoreTake()
       this.ai = S.mode === 'cpu' ? G.AI.create(S.level) : null;
       this.scenery();this.elapsed=0;this.guardBot=false;Audio8.round(this.M)
       this.stats=[0,1].map(()=>({damage:0,hits:0,best:0,parry:0,blocks:0,special:0,ultimate:0,out:0}))
       if(!G.LAB)Audio8.ambience(true)
  if(S.mode==='train'){
  const drill=e=>{if(this.paused||e.repeat)return
- if(e.code==='Digit1')this.resetDrill()
+ if(e.code==='Digit1'){if(this.take)this.restoreTake();else this.resetDrill()}
+ if(e.code==='F2'){e.preventDefault();this.manual=!this.manual;this.acc=0}
+ if(e.code==='F3'&&this.manual){e.preventDefault();this.advance=true}
+ if(e.code==='F4'){e.preventDefault();this.rec=!this.rec;this.playback=false;if(this.rec)this.samples=[]}
+ if(e.code==='F6'&&this.samples.length){e.preventDefault();this.rec=false;this.playback=!this.playback;this.cursor=0}
+ if(e.code==='F7'){e.preventDefault();this.guardAfter=!this.guardAfter;this.guardBot=false}
+ if(e.code==='F9'){e.preventDefault();this.lesson=this.lesson==null?0:null;if(this.lesson===0)this.resetDrill()}
+ if(e.code==='F8'){e.preventDefault();this.showMoves=!this.showMoves}
+
  if(e.code==='Digit4')this.M.fighters[1].damage+=25
  if(e.code==='Digit5'){this.resetDrill();let a=this.M.fighters[0];a.x=306;a.y=309;a.ground=false;a.state='air';a.jumps=0;a.vy=.5;a.wall=-1;a.wallTime=1;a.dir=-1}
  if(e.code==='Digit2'){this.guardBot=!this.guardBot;this.scene.get('Hud').shout(1,this.guardBot?'GUARD':'IDLE')}
@@ -110,12 +122,32 @@
       }
     }
     scenery(){this.city=new G.Midnight(this)}
+    restoreTake(){
+      const r=Timeline.rewind(this.take.clip)
+      this.M=r.m;this.rivalFrames=r.frames;this.cursor=0
+    }
+    labStatus(){
+      const f=this.M.fighters[this.take?.slot||0]
+      const mode=this.take?'RETRY  /  P'+(1+this.take.slot):this.rec?'REC '+this.samples.length:this.playback?'LOOP':this.guardAfter?'GUARD AFTER HIT':this.guardBot?'GUARD':'LAB'
+      return mode+'   •   '+(this.manual?'STEP':'LIVE')+'   /   '+(f.move||f.state)+' '+f.t+'   /   buffer '+(f.atkBuf||'–')+'   /   '+this.history.join('  ›  ')
+    }
     inputs() {
       const a = G.Input.player(0);
-      return [a, S.mode==='train'?{block:this.guardBot}:this.ai ? G.AI.think(this.ai, this.M.fighters[1], this.M.fighters[0]) : G.Input.player(1)];
+      if(S.mode==='train'){
+       const last=Object.keys(a).filter(k=>a[k]&&k.endsWith('P')&&k!=='okP').map(k=>k.slice(0,-1)).join('+')
+       if(last){this.history.push(last);this.history=this.history.slice(-4)}
+       if(this.take){
+        const slot=this.take.slot,b=this.rivalFrames[this.cursor++]?.[1-slot]||{}
+        return slot?[b,a]:[a,b]
+       }
+       if(this.rec){this.samples.push(Timeline.simple([a])[0]);if(this.samples.length>=600)this.rec=false}
+       const b=this.playback?this.samples[this.cursor++%this.samples.length]:{block:this.guardBot||this.guardAfter&&this.M.fighters[1].damage>0}
+       return [a,b]
+      }
+      return [a, this.ai ? G.AI.think(this.ai, this.M.fighters[1], this.M.fighters[0]) : G.Input.player(1)];
     }
     resetDrill(){
-     this.M=G.Match.create(S.ids.slice());this.M.phase='fight';this.M.fighters.forEach(f=>{f.spawn=0;f.meter=100})
+     this.M=G.Match.create(S.ids.slice(),C.rules.roundsToWin,S.arena);this.M.phase='fight';this.M.fighters.forEach(f=>{f.spawn=0;f.meter=100})
      this.camera.update(this.M.fighters,true)
     }
     tick(inputs) {
@@ -125,8 +157,10 @@
       if(S.mode==='train'&&live){
  this.M.clock=5941;
  }
+ if(S.mode!=='train')this.tape.record(this.M,inputs)
  G.Match.step(this.M, inputs, events)
- if(S.mode==='train'&&this.M.phase==='ko'){this.resetDrill();return}
+ if(S.mode!=='train'&&live&&this.M.phase==='ko')this.clip=this.tape.finish(this.M)
+ if(S.mode==='train'&&this.M.phase==='ko'){if(this.take)this.restoreTake();else this.resetDrill();return}
  if(round!==this.M.round)Audio8.round(this.M)
  Audio8.score(this.M,events)
       if(live){
@@ -204,13 +238,19 @@
           n.send('input',{keys});n.prev=sig
        }
        G.Input.clear()
-       for(let i=0;i<8&&n.frames.length&&this.M.phase!=='over';i++)this.tick(n.frames.shift())
+       for(let i=0;i<8&&n.frames.length&&this.M.phase!=='over';i++){
+        const frame=n.frames.shift()
+        if(frame.tick!==n.tick+1){n.send('sync',{match:n.match});n.frames=[];break}
+        this.tick(frame.inputs);n.tick=frame.tick
+        if(frame.check&&frame.check!==Timeline.checksum(this.M))n.send('sync',{match:n.match})
+       }
        this.render();return
       }
       if (m.debug) { this.debug = !this.debug; this.render(); }
       if (this.M.phase === 'over') { if (hud.pauseList) hud.pauseList.update(m); G.Input.clear(); if (!hud.g) return; if (!this.manual) this.tick([{}, {}]); this.render(); return; }
       if (this.paused) { if (m.pause && !m.ok&&hud.pauseList?.top) this.setPause(false); else if (hud.pauseList) hud.pauseList.update(m); G.Input.clear(); return; }
       if (m.pause) { this.setPause(true); G.Input.clear(); return; }
+      if(this.manual&&this.advance){this.advance=false;this.tick(this.inputs());G.Input.clear()}
       if (!this.manual) {
         this.acc = Math.min(this.acc + delta, STEP * 5);
         while (this.acc >= STEP) { this.acc -= STEP; this.tick(this.inputs()); G.Input.clear(); }

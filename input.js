@@ -21,6 +21,8 @@
       if(p.edge[k])o[k+'P']=true
       if((k==='walk'||k==='slow')&&p.now[k]&&(p.now.left||p.now.right)&&!m.left.concat(m.right).some(k=>held[k]))o[k]=true
     }
+    if(o.up&&o.liftP){o.riseP=true;o.liftP=false;o.upP=false}
+    if(o.lightP&&o.upP){o.hopAttackP=true;o.lightP=false;o.upP=false}
     o.okP = !!p.edge.ok;
     return o;
   }
@@ -30,7 +32,7 @@
     up: key('KeyW', 'ArrowUp') || pad('navUp'), down: key('KeyS', 'ArrowDown') || pad('navDown'),
     left: key('KeyA', 'ArrowLeft') || pad('navLeft'), right: key('KeyD', 'ArrowRight') || pad('navRight'),
     ok: key('Enter', 'Space', ...MAP.flatMap(row=>row.light).filter(k=>!['KeyA','KeyW','KeyS','KeyD'].includes(k)&&!k.startsWith('Arrow'))) || pad('ok'), back: key('Escape') || pad('back'),
-    pause: key('Escape') || pad('start'), debug: key('Backquote', 'F1')
+    stage:key('Tab')||pad('grab'), pause: key('Escape') || pad('start'), debug: key('Backquote', 'F1')
   });
   function clear() { pressed.clear(); pads.forEach(p => { p.edge = {}; }); }
   G.Input = { poll, player, menu, clear, MAP, bindings, padOptions, connected:i=>pads[i].index!=null };

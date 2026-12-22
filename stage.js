@@ -15,6 +15,16 @@ class Midnight{
   }
   g.fillStyle(0x16112b).fillRect(-40,246,730,4).fillStyle(0x806287).fillRect(-40,246,730,.8)
   for(let x=0;x<660;x+=12)g.fillStyle(0xfeaf73,.74).fillRect(x,248,3,.6)
+  if(s.M.arena==='train'){
+   this.dark.setFillStyle(0x03132c,.51)
+   for(let x=30;x<660;x+=116){
+    g.fillStyle(0x102033).fillRect(x,65,5,240).fillTriangle(x,136,x,96,x+44,96)
+    g.fillStyle(0x324256).fillRect(x,96,111,3).fillStyle(0xffce75,.8).fillRect(x+12,100,56,1.4)
+    g.lineStyle(1,0x161429).lineBetween(x,115,x+116,123)
+   }
+   g.fillStyle(0x07142b).fillRect(0,248,640,7)
+   s.add.text(320,127,'03    /    LAST TRAIN    →',{fontFamily:'monospace',fontSize:'30px',color:'#ffdb89',backgroundColor:'#0a1021'}).setScale(.32).setOrigin(.5).setDepth(-1.6)
+  }
   this.ads=[]
   for(const x of [137,503]){
    g.fillStyle(0x100e26).fillRect(x-25,190,50,30).fillRect(x-19,220,2,50).fillRect(x+17,220,2,50)
@@ -45,7 +55,7 @@ class Midnight{
   this.dark.setAlpha(S.contrast?.57:.32)
   const r=this.rims.clear(),g=this.motion.clear(),b=this.glow.clear()
   for(let [i,p] of CFG.arenas[s.M.arena].entries()){
-    const col=p.solid?0x80fcff:0xff79cc
+    const col=s.M.arena==='train'?(p.solid?0xffca53:0x90fdee):p.solid?0x80fcff:0xff79cc
     r.fillStyle(col,1).fillRect(p.x,p.y,p.w,.95)
     if(S.lights)r.fillStyle(col,.14).fillRect(p.x,p.y-1.3,p.w,3)
   }
@@ -59,6 +69,17 @@ class Midnight{
    if(n>=2)text.setText(['GLITCH\n// 01','REDLINE\nBOXING','LIVE!\nENCORE','NOVA\nTECH'][n-2]).setTint(0xffffff)
   })
   if(!on)return
+  if(s.M.arena==='train'){
+   const x=(t%900)*1.35-455
+   for(let car=0;car<5;car++){
+    const left=x+car*91
+    g.fillStyle(0x183047,.94).fillRoundedRect(left,216,89,28,4)
+    g.fillStyle(0xdda846,.8).fillRect(left,237,89,2)
+    for(let i=0;i<6;i++)g.fillStyle(0x89d8de,.42).fillRect(left+4+i*14,221,10,9)
+   }
+   if(t%900===260&&this.lastSound!==t){this.lastSound=t;Audio8.play('train')}
+   return
+  }
   let train=(t%1170)*.94-227
   if(train<660){
    if(t%1170===330&&!G.LAB)Audio8.play('train')

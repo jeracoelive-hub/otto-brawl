@@ -2,7 +2,13 @@
 const VERSION='midnight.1'
 const simple=inputs=>inputs.map(row=>Object.fromEntries(Object.entries(row||{}).filter(([,v])=>v===true)))
 function snapshot(m){
- return JSON.stringify(m,(k,v)=>k==='d'||k==='platforms'?undefined:v)
+ return JSON.stringify(m,(k,v)=>{
+  if(k==='d'||k==='platforms')return undefined
+  if(!v||typeof v!=='object'||Array.isArray(v))return v
+  const sorted={}
+  for(const key of Object.keys(v).sort())sorted[key]=v[key]
+  return sorted
+ })
 }
 function restore(data){
  const m=JSON.parse(data)
