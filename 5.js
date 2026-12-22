@@ -7,7 +7,7 @@
   function create(id, slot) {
     const d = C.fighters[id];
     return {
-      id, d, slot, x: C.stage.spawns[slot], y: 270, vx: 0, vy: 0, dir: slot ? -1 : 1,
+      id, d, slot, platforms:C.arenas.roof, x: C.stage.spawns[slot], y: 270, vx: 0, vy: 0, dir: slot ? -1 : 1,
       cool:{},shield:0,shots:[],land:0,meter: 0, specialCd: 0, damage:0,grip:96,wall:0,climb:0,wallCd:0,kickTicks:0, guard: C.combat.guard.max, state: 'idle', t: 0, ground: true, jumps: 1,
       move: null, hasHit: false, contact: false, combo: 0, stun: 0, invuln: 0, dashCd: 0,
       coyote: 0, jumpBuf: 0, atkBuf: null, atkBufT: 0, drop: 0, lag: 0, out: false
@@ -67,7 +67,7 @@ function emit(f,m,foe){
    if(f.ground){f.grip=96;f.wallCd=0;f.kickTicks=0}
    let old=f.wall;f.wall=0
    if(f.state!=='air'||f.out||f.ground||inp.down||f.wallCd||!f.grip){f.climb=0;return false}
-   for(const p of C.stage.platforms){
+   for(const p of f.platforms){
     if(!p.solid||f.y<=p.y||f.y>p.y+p.h+9)continue
     const s=f.x<p.x+p.w/2?1:-1,lip=s===1?p.x:p.x+p.w,dist=(lip-f.x)*s
     if(dist<0||dist> (mx===s?12:6)||(!old&&f.vy<-.5))continue
@@ -194,7 +194,7 @@ function emit(f,m,foe){
     }
   }
 
-  const onSoft = f => C.stage.platforms.some(p => !p.solid && f.y === p.y && f.x > p.x - 5 && f.x < p.x + p.w + 5);
+  const onSoft = f => f.platforms.some(p => !p.solid && f.y === p.y && f.x > p.x - 5 && f.x < p.x + p.w + 5);
 
   function physics(f, inp, events) {
     const controllable = f.state === 'air' || f.state === 'attack';
@@ -207,18 +207,18 @@ function emit(f,m,foe){
     }
     // your own lunge or blocked pushback never carries you off a ledge (knockback still can)
     if (f.ground && (f.state === 'attack' || f.state === 'block') && f.vx) {
-      const standing = x => C.stage.platforms.some(p => p.y === f.y && x + 3 > p.x && x - 3 < p.x + p.w);
+      const standing = x => f.platforms.some(p => p.y === f.y && x + 3 > p.x && x - 3 < p.x + p.w);
       if (!standing(f.x + f.vx)) f.vx = 0;
     }
     // ledge catch: falling just beside the top corner of solid ground pulls you up
-    if (f.state === 'air' && f.vy > 0 && !inp.down) for (const p of C.stage.platforms) {
+    if (f.state === 'air' && f.vy > 0 && !inp.down) for (const p of f.platforms) {
       if (!p.solid || f.y <= p.y || f.y > p.y + P.ledge.below) continue;
       const left = f.x <= p.x && p.x - f.x < P.ledge.side, right = f.x >= p.x + p.w && f.x - p.x - p.w < P.ledge.side;
       if (left || right) { f.x = left ? p.x + 6 : p.x + p.w - 6; f.y = p.y; f.vy = 0; f.vx = 0; events.push({ type: 'land', f }); break; }
     }
     const px = f.x, py = f.y, was = f.ground, fell = f.vy;
     f.x += f.vx; f.y += f.vy; f.ground = false;
-    for (const p of C.stage.platforms) {
+    for (const p of f.platforms) {
       if (f.x + 5 <= p.x || f.x - 5 >= p.x + p.w) continue;
       if (f.vy >= 0 && py <= p.y && f.y >= p.y && (p.solid || !f.drop)) { f.y = p.y; f.vy = 0; f.ground = true; }
       else if (p.solid && f.y > p.y && f.y - 20 < p.y + p.h) { f.x = px < p.x + p.w / 2 ? p.x - 5 : p.x + p.w + 5; f.vx = 0; }

@@ -71,6 +71,10 @@ for(const [id,name,blurb,color,speed,weight,damage,reach,dash] of specs){
  const ult=JSON.parse(JSON.stringify(special)); ult.damage=28;ult.kb=[4,4];ult.stop=13;ult.frames[0][1]+=8;ult.total=ult.frames.reduce((a,f)=>a+f[1],0);d.moves.ultimate=ult;d.ultimate='ultimate';
  roster[id]=d;
 } C.fighters=roster;
+C.arenas={roof:C.stage.platforms,train:[
+ {x:82,y:270,w:210,h:90,solid:true},{x:348,y:270,w:210,h:90,solid:true},
+ {x:110,y:213,w:88,h:6},{x:442,y:213,w:88,h:6},{x:262,y:236,w:116,h:6},
+ {x:282,y:168,w:76,h:6}]}
 const clips=G.CLIPS;
 const names=[
 ['Glitch Punch','Reality Breaker','Cyber Grapple','Dimensional Slam','Corruption Uppercut','Glitch Step','Reality Collapse'],

@@ -7,11 +7,22 @@ const db=new (require('node:sqlite').DatabaseSync)(process.env.DB_PATH||'arena.s
 db.exec('CREATE TABLE IF NOT EXISTS profiles(token TEXT PRIMARY KEY,rating INTEGER DEFAULT 1000,games INTEGER DEFAULT 0)')
 const get=db.prepare('SELECT rating,games FROM profiles WHERE token=?')
 const update=db.prepare('UPDATE profiles SET rating=rating+?,games=games+1 WHERE token=?')
+require('./timeline.js')
 const httpd=http.createServer((req,res)=>{
+ if(/^\/assets\/[a-f0-9]{24}\.(jpeg|png|webp|json)$/.test(req.url)){
+  const file='web/'+req.url.slice(8),type=file.split('.').pop()
+  if(!fs.existsSync(file)){res.writeHead(404);return res.end()}
+  res.writeHead(200,{'Cache-Control':'public,max-age=31536000,immutable','Content-Type':type==='json'?'application/json':'image/'+type})
+  return fs.createReadStream(file).pipe(res)
+ }
  if(req.url==='/health')return res.end('ok')
  if(req.url!=='/'&&req.url!=='/index.html'){res.writeHead(404);return res.end()}
  res.setHeader('Content-Type','text/html; charset=utf-8')
- fs.createReadStream('OTTO_BRAWL_ARENA.html').pipe(res)
+ res.setHeader('Cache-Control','no-cache')
+ const gzip=/\bgzip\b/.test(req.headers['accept-encoding']||'')
+ res.setHeader('Vary','Accept-Encoding')
+ if(gzip)res.setHeader('Content-Encoding','gzip')
+ fs.createReadStream('web/index.html'+(gzip?'.gz':'')).pipe(res)
 })
 const wss=new WebSocketServer({server:httpd,path:'/arena',maxPayload:2048,verifyClient:({origin,req})=>['https://','http://'].some(s=>origin===s+req.headers.host)})
 const games=new Set(),waiting=new Set(),rooms=new Map(),busy=new Set()

@@ -43,3 +43,5 @@
 #ui #keyStudio button[data-act=tap]{order:1;color:#130e22;background:#73edff}
 #keyStudio footer button[data-act=cancel]{order:2}
 #keyStudio footer button[data-act=save]{order:3}
+#ui .curtain{position:absolute;inset:0;z-index:60;background:#090821f2;display:grid;place-items:center;pointer-events:auto;color:#80f4ff;text-align:center;letter-spacing:3px}
+#ui .curtain progress{display:block;margin:20px auto;width:430px;accent-color:#ffcc45}

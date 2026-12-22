@@ -63,13 +63,13 @@
     return stop;
   }
 
-  function createMatch(ids) {
-    const M = { ids, wins: [0, 0], round: 0, fighters: null, phase: 'intro', timer: 0, clock: 0, hitstop: 0, winner: -1, message: '' };
+  function createMatch(ids,wins=C.rules.roundsToWin,arena='roof') {
+    const M = { ids, target:wins,arena:arena==='train'?'train':'roof',wins: [0, 0], round: 0, fighters: null, phase: 'intro', timer: 0, clock: 0, hitstop: 0, winner: -1, message: '' };
     nextRound(M); return M;
   }
   function nextRound(M) {
     M.round++; M.fighters = [F.create(M.ids[0], 0), F.create(M.ids[1], 1)];
-    for(let f of M.fighters)f.spawn=18;M.phase = 'intro'; M.timer = 80; M.clock = C.rules.roundSeconds * 60; M.hitstop = 0; M.message = 'ROUND ' + M.round;
+    for(let f of M.fighters){f.spawn=18;f.platforms=C.arenas[M.arena]}M.phase = 'intro'; M.timer = 80; M.clock = C.rules.roundSeconds * 60; M.hitstop = 0; M.message = 'ROUND ' + M.round;
   }
   function finishRound(M, events) {
     const [a, b] = M.fighters;
@@ -103,7 +103,7 @@
       if (--M.timer <= 0) { M.phase = 'fight'; events.push({ type: 'fight' }); }
     } else if (M.phase === 'ko') {
       if (--M.timer <= 0) {
-        const w = M.wins.findIndex(n => n >= C.rules.roundsToWin);
+        const w = M.wins.findIndex(n => n >= M.target);
         if (w >= 0) { M.phase = 'over'; M.winner = w; events.push({ type: 'matchover', winner: w }); }
         else nextRound(M);
       }

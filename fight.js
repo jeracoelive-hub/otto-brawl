@@ -1,0 +1,274 @@
+
+// Phaser boot and the fight scene: fixed 60 Hz simulation, rendering and effects.
+(function (G) {
+  const C = G.CFG, S = G.Settings, F = G.Fighter, STEP = 1000 / 60;
+
+  function queue(){
+      for(let k of ['deck','walkway'])this.load.image(k,G.ASSETS[k])
+      this.load.spritesheet('wallArt',G.ASSETS.wallArt,{frameWidth:256,frameHeight:160});this.load.spritesheet('effects',G.ASSETS.effects,{frameWidth:192,frameHeight:192});const size = {}; Object.values(C.fighters).forEach(d => [d.sheet, d.fx, d.clean].forEach(k => { if (k) size[k] = d.frame; }));
+      for (const k in size) this.load.spritesheet(k, G.ASSETS[k], { frameWidth: size[k][0], frameHeight: size[k][1] });
+  }
+  function bake(){
+      // Bake alternate palettes once. Canvas has no WebGL tint pipeline.
+      for(const d of Object.values(C.fighters)){
+        const src=this.textures.get(d.sheet).getSourceImage()
+        for(const mode of ['mirror','trace','light']){
+          const a=document.createElement('canvas');a.width=src.width;a.height=src.height
+          const ctx=a.getContext('2d')
+          if(mode==='mirror')ctx.filter='hue-rotate(120deg) brightness(1.22)'
+          ctx.drawImage(src,0,0)
+          if(mode!=='mirror'){
+            ctx.globalCompositeOperation='source-in';ctx.fillStyle=mode==='light'?'#fff':'#'+d.color.toString(16).padStart(6,'0');ctx.fillRect(0,0,a.width,a.height)
+          }
+          this.textures.addSpriteSheet(mode+d.sheet,a,{frameWidth:256,frameHeight:160})
+        }
+      }
+  }
+  G.loadRoster=function(scene,done){
+    if(G.rosterReady)return done()
+    if(scene.loadingRoster)return
+    scene.loadingRoster=true
+    const curtain=document.createElement('div')
+    curtain.className='curtain'
+    curtain.innerHTML='<div><strong>PREPARING THE ARENA</strong><progress max="1" value="0"></progress><span role="status">Loading fighters…</span></div>'
+    document.querySelector('#ui').append(curtain)
+    const load=scene.load
+    let failed=false
+    const fail=()=>{failed=true}
+    const progress=v=>{curtain.querySelector('progress').value=v;curtain.querySelector('span').textContent=Math.round(v*100)+'%'}
+    load.on('loaderror',fail);load.on('progress',progress)
+    load.once('complete',()=>{
+      load.off('loaderror',fail);load.off('progress',progress)
+      if(failed){
+       curtain.innerHTML='<button>Load failed • Reload and retry</button>'
+       curtain.querySelector('button').onclick=()=>location.reload()
+       return
+      }
+      bake.call(scene);G.rosterReady=true;scene.loadingRoster=false
+      curtain.remove();G.Input.bindings.flush();done()
+    })
+    queue.call(scene);load.start()
+  }
+  class Boot extends Phaser.Scene {
+    constructor() { super('Boot'); }
+    preload() {
+      this.load.on('progress',n=>window.loading(n))
+      this.load.on('loaderror',f=>window.loadFail(f.key))
+      this.load.image('brand',G.ASSETS.logo)
+      this.load.image('city',G.ASSETS.city)
+      this.load.image('night',G.ASSETS.night)
+      if(G.LAB)queue.call(this)
+    }
+    create() {
+      const g = this.make.graphics({ add: false }); g.fillStyle(0xffffff).fillRect(0, 0, 2, 2); g.generateTexture('px', 2, 2); g.destroy();
+      if(G.LAB)bake.call(this)
+      for(const col of [0xffe9a0,0xd81828,0xb9b4cc,0x9fd8ff]){
+       const dot=this.make.graphics({add:false});dot.fillStyle(col).fillRect(0,0,2,2);dot.generateTexture('dot'+col,2,2);dot.destroy()
+      }
+      window.expandStage?.();if(G.LAB)G.loaded();this.scene.start(G.LAB?'Fight':'Menu');
+    }
+  }
+
+  class Fight extends Phaser.Scene {
+    constructor() { super('Fight'); }
+    create() {
+      this.M = G.Match.create(S.ids.slice()); this.acc = 0; this.paused = false; this.debug = false; this.tickNo = 0; this.manual = false;
+      this.ai = S.mode === 'cpu' ? G.AI.create(S.level) : null;
+      this.scenery();this.elapsed=0;this.guardBot=false;Audio8.round(this.M)
+      this.stats=[0,1].map(()=>({damage:0,hits:0,best:0,parry:0,blocks:0,special:0,ultimate:0,out:0}))
+      if(!G.LAB)Audio8.ambience(true)
+ if(S.mode==='train'){
+ const drill=e=>{if(this.paused||e.repeat)return
+ if(e.code==='Digit1')this.resetDrill()
+ if(e.code==='Digit4')this.M.fighters[1].damage+=25
+ if(e.code==='Digit5'){this.resetDrill();let a=this.M.fighters[0];a.x=306;a.y=309;a.ground=false;a.state='air';a.jumps=0;a.vy=.5;a.wall=-1;a.wallTime=1;a.dir=-1}
+ if(e.code==='Digit2'){this.guardBot=!this.guardBot;this.scene.get('Hud').shout(1,this.guardBot?'GUARD':'IDLE')}
+ if(e.code==='Digit3')this.M.fighters[0].meter=100}
+ addEventListener('keydown',drill);this.events.once('shutdown',()=>removeEventListener('keydown',drill))
+ }
+      this.events.once('shutdown',()=>Audio8.ambience(false))
+      this.views = [0, 1].map(p => ({
+        ghosts:[0,1,2].map(()=>this.add.sprite(0,0,C.fighters[S.ids[p]].sheet).setScale(.2).setDepth(3)),shadow: this.add.ellipse(0, 0, 18, 4, 0x000000, 0.35).setDepth(2),
+        body: this.add.sprite(0, 0, C.fighters[S.ids[p]].sheet).setDepth(5 + p),
+        fx: C.fighters[S.ids[p]].fx ? this.add.sprite(0, 0, C.fighters[S.ids[p]].fx).setDepth(8) : null,
+        tag: this.add.triangle(0, 0, 0, 0, 7, 0, 3.5, 4, p ? 0xff8a5c : 0x67d0ff).setDepth(9)
+      }));
+      this.gfx = this.add.graphics().setDepth(20);
+      this.dbgText = [0, 1].map(() => this.add.text(0, 0, '', { fontFamily: 'monospace', fontSize: '20px', color: '#fff', backgroundColor: '#000a' }).setScale(0.25).setDepth(21).setOrigin(0.5, 1));
+      const emit = (tint, cfg) => this.add.particles(0, 0, 'dot'+tint, Object.assign({ emitting: false, tint }, cfg)).setDepth(10);
+      this.sparks = emit(0xffe9a0, { speed: { min: 40, max: 170 }, lifespan: 220, scale: { start: 1, end: 0 } });
+      this.gore = emit(0xd81828, { speed: { min: 30, max: 120 }, gravityY: 400, lifespan: 450 });
+      this.dust = emit(0xb9b4cc, { speedX: { min: -40, max: 40 }, speedY: { min: -18, max: 0 }, lifespan: 300, alpha: { start: 0.8, end: 0 } });
+      this.blockFx = emit(0x9fd8ff, { speed: { min: 30, max: 90 }, lifespan: 180 });
+      this.art=new G.StageFX(this);this.camera = new G.FightCamera(this.cameras.main);
+      if (this.scene.isActive('Hud')) this.scene.stop('Hud');
+      if(G.LAB){G.LAB.setup(this);return}this.scene.launch('Hud'); this.scene.bringToTop('Hud');
+      this.camera.update(this.M.fighters, true); this.render();
+      if(S.mode==='online'){
+       if(Arena.abort){Arena.abort=false;this.leave('title');return}
+       Arena.send('ready')
+      }
+    }
+    scenery(){this.city=new G.Midnight(this)}
+    inputs() {
+      const a = G.Input.player(0);
+      return [a, S.mode==='train'?{block:this.guardBot}:this.ai ? G.AI.think(this.ai, this.M.fighters[1], this.M.fighters[0]) : G.Input.player(1)];
+    }
+    resetDrill(){
+     this.M=G.Match.create(S.ids.slice());this.M.phase='fight';this.M.fighters.forEach(f=>{f.spawn=0;f.meter=100})
+     this.camera.update(this.M.fighters,true)
+    }
+    tick(inputs) {
+      this.tickNo++;const frozen=this.M.hitstop>0;
+      const events = [], round = this.M.round;
+      const fs=this.M.fighters,before=fs.map(f=>f.damage),live=this.M.phase==='fight'
+      if(S.mode==='train'&&live){
+ this.M.clock=5941;
+ }
+ G.Match.step(this.M, inputs, events)
+ if(S.mode==='train'&&this.M.phase==='ko'){this.resetDrill();return}
+ if(round!==this.M.round)Audio8.round(this.M)
+ Audio8.score(this.M,events)
+      if(live){
+       this.elapsed++
+       for(let p=0;p<2;p++){
+        const f=fs[p],stat=this.stats[p]
+        if(!frozen&&f.state==='attack'&&!f.t&&['special','ultimate'].includes(f.move))stat[f.move]++
+        if(!f.out)this.stats[1-p].damage+=Math.max(0,f.damage-before[p])
+       }
+      }
+      this.art.step(events,frozen)
+      if(G.LAB)return
+      G.Audio8.step(fs,events,frozen);events.forEach(e => this.onEvent(e));
+      if(events.some(e=>['hit','guardbreak','ringout'].includes(e.type)))this.camera.shake*=S.shake
+      if(round!==this.M.round)for(let em of [this.sparks,this.gore,this.dust,this.blockFx])em.killAll()
+      if(!S.shake||S.reduce)this.camera.shake=0;this.camera.update(this.M.fighters, this.M.round !== round);
+    }
+    onEvent(e) {
+      const hud = this.scene.get('Hud'), A = G.Audio8, f = e.f;
+      if(e.type==='hit'){
+       let stat=this.stats[e.by.slot];stat.hits++;stat.best=Math.max(stat.best,e.combo)
+       if(e.counter)hud.shout(e.by.slot,'COUNTER!')
+      }
+      if(e.type==='blocked'){this.stats[f.slot][e.parried?'parry':'blocks']++;if(e.parried)hud.shout(f.slot,'PARRY!')}
+      if(e.type==='guardbreak')hud.shout(f.slot,'GUARD BREAK!')
+      if(e.type==='roundover'&&e.winner>=0&&this.M.fighters[1-e.winner].out)this.stats[e.winner].out++
+      if (e.type === 'hit') {
+         this.sparks.explode(S.reduce?3:e.heavy ? 18 : 8, e.x, e.y);
+        if (S.blood) this.gore.explode(e.dead ? 40 : e.heavy ? 12 : 4, e.x, e.y);
+        this.camera.shake = e.dead ? 8 : e.heavy ? 5 : 1.2;
+        if (e.combo > 1 && hud.combo) hud.combo(e.by.slot, e.combo);
+      }
+      else if (e.type === 'blocked') {  this.blockFx.explode(7, e.x, e.y); }
+      else if (e.type === 'guardbreak') {  this.blockFx.explode(30, e.x, e.y); this.camera.shake = 5; }
+      else if (e.type === 'land') {  this.dust.explode(7, f.x, f.y - 1); }
+      else if (e.type === 'jump') {  this.dust.explode(5, f.x, f.y); }
+      else if (e.type === 'dash') {  this.dust.explode(6, f.x, f.y - 2); }
+      else if (e.type === 'ringout') {  this.camera.shake = 9; this.sparks.explode(30, Math.max(0, Math.min(C.stage.w, f.x)), Math.min(C.stage.h - 4, f.y)); }
+      else if (e.type === 'fight') { A.play('fight'); hud.fightT = 40; }
+      else if (e.type === 'roundover') A.play('roundover');
+      else if (e.type === 'matchover') {
+        Audio8.ambience(false);const who = S.mode === 'cpu' && e.winner === 1 ? 'CPU' : 'PLAYER ' + (e.winner + 1);
+        hud.openMenu(who + ' WINS  ' + this.M.wins[e.winner] + '-' + this.M.wins[1 - e.winner], [
+          { label: 'REMATCH', go: () => { hud.closeMenu(); this.scene.restart(); } },
+          { label: 'CHARACTER SELECT', go: () => this.leave('select') },
+          { label: 'MAIN MENU', go: () => this.leave('title') }
+        ]);
+      }
+    }
+    leave(screen) { this.scene.stop('Hud'); this.scene.get('Menu').startScreen = screen; this.scene.start(G.LAB?'Fight':'Menu'); }
+    setPause(v) {
+      const hud = this.scene.get('Hud'); this.paused = v;Audio8.pause(v);Audio8.ambience(!v);
+      if (v) { this.particlesPaused(true); hud.openMenu('PAUSED', [
+        { label: 'RESUME', go: () => this.setPause(false) },
+        { label: () => 'BLOOD: ' + (S.blood ? 'ON' : 'OFF'), cycle: () => { S.blood = !S.blood; this.render(); } },
+        { label: () => 'SOUND: ' + (G.Audio8.muted ? 'OFF' : 'ON'), cycle: () => { G.Audio8.muted = !G.Audio8.muted; } },
+        { label: 'RESTART MATCH', go: () => { hud.closeMenu(); this.scene.restart(); } },
+        { label: 'CHARACTER SELECT', go: () => this.leave('select') },
+        { label: 'MAIN MENU', go: () => this.leave('title') }
+      ]); } else { this.particlesPaused(false); hud.closeMenu(); }
+    }
+    particlesPaused(v) { [this.sparks, this.gore, this.dust, this.blockFx].forEach(p => v ? p.pause() : p.resume()); }
+    update(time, delta) {
+      if(G.LAB){G.LAB.update(this,delta);return}
+      const hud = this.scene.get('Hud'); if (!hud.g) return;
+      G.Input.poll(); const m = G.Input.menu();
+      if(S.mode==='online'&&this.M.phase!=='over'){
+       const n=G.Arena
+       if(m.pause){
+         if(n.quit>time){n.send('leave');G.Input.clear();return}
+         n.quit=time+2000;hud.shout(n.slot,'AGAIN TO QUIT')
+       }
+       const keys=document.hidden?{}:G.Input.player(0),sig=JSON.stringify(keys)
+       if(sig!==n.prev||Object.keys(keys).some(k=>k.endsWith('P')&&keys[k])){
+          n.send('input',{keys});n.prev=sig
+       }
+       G.Input.clear()
+       for(let i=0;i<8&&n.frames.length&&this.M.phase!=='over';i++)this.tick(n.frames.shift())
+       this.render();return
+      }
+      if (m.debug) { this.debug = !this.debug; this.render(); }
+      if (this.M.phase === 'over') { if (hud.pauseList) hud.pauseList.update(m); G.Input.clear(); if (!hud.g) return; if (!this.manual) this.tick([{}, {}]); this.render(); return; }
+      if (this.paused) { if (m.pause && !m.ok&&hud.pauseList?.top) this.setPause(false); else if (hud.pauseList) hud.pauseList.update(m); G.Input.clear(); return; }
+      if (m.pause) { this.setPause(true); G.Input.clear(); return; }
+      if (!this.manual) {
+        this.acc = Math.min(this.acc + delta, STEP * 5);
+        while (this.acc >= STEP) { this.acc -= STEP; this.tick(this.inputs()); G.Input.clear(); }
+      }
+      this.render();
+    }
+    render() {
+      const g = this.gfx; g.clear();
+      this.M.fighters.forEach((f, p) => {
+        const v = this.views[p], d = f.d, frame = F.frameOf(f), flip = f.dir < 0;
+        const ox = d.anchor[0] / d.frame[0], oy = d.anchor[1] / d.frame[1];
+        const x = Math.round(f.x), y = Math.round(f.y) + (d.lift[frame] || 0) + ((d.drop || {})[frame] || 0);
+        // knockdowns and blood-off use the blood-free copy of the sheet
+        const sheet = d.clean && (!S.blood || f.state === 'down') ? d.clean : d.sheet;
+        for (const [s, key] of [[v.body, sheet], [v.fx, d.fx]]) {
+          if (!s) continue;
+          s.setScale(.2).setTexture(key, frame).setOrigin(flip ? 1 - ox : ox, oy).setFlipX(flip).setPosition(x, y);
+          s.setAlpha(f.invuln > 0 && (this.tickNo >> 2) & 1 ? 0.45 : f.state === 'dash' ? 0.65 : 1);
+        }
+        if (!S.dim && f.state==='hit'&&f.t<3)v.body.setTexture('light'+sheet,frame)
+        else if(p&&S.ids[0]===S.ids[1])v.body.setTexture('mirror'+sheet,frame)
+        if(f.state==='air'&&(f.wall||f.kickTicks)){
+          const pose=f.kickTicks?2:f.climb&&f.climb%10<7?1:0
+          const index=pose*4+['joey','nick','landon','logan'].indexOf(f.id)
+          v.body.setTexture('wallArt',index).setOrigin(.5,.9).setFlipX((f.wall||f.kickDir)<0).setPosition(x,Math.round(f.y))
+          if(v.fx)v.fx.setAlpha(0)
+          if(f.wall){
+           const hand=x+f.wall*5
+           g.fillStyle(0x080716,.88).fillRect(x-10,y-35,20,2.2)
+           g.fillStyle(f.grip<24?0xff4545:d.color,1).fillRect(x-10,y-35,20*f.grip/96,1.7)
+           if(!S.reduce)for(let j=0;j<3;j++){
+             let u=(f.wallTime+j*4)%12
+             g.fillStyle(d.color,1-u/12).fillRect(hand-f.wall*u*.36,y-6+u*.86,1,1.6)
+           }
+          }
+        }
+        const floor = C.arenas[this.M.arena].filter(q => f.x > q.x && f.x < q.x + q.w && q.y >= f.y - 1).map(q => q.y).sort((a, b) => a - b)[0];
+        const fade=1/(1+Math.max(0,(floor||y)-y)*.02)
+        v.shadow.setVisible(floor !== undefined).setPosition(x,floor||0).setScale(fade).setAlpha(.45*fade)
+        v.tag.setPosition(x, Math.round(f.y) + d.hurtbox[1] - 9).setVisible(f.state !== 'dead');
+        if(f.state==='block'&&f.recoil&&!S.reduce){
+          const pin=G.ANCHORS[f.id][frame].tip
+          g.lineStyle(.6,f.reaction==='parry'?0xffef92:d.color,.8).lineBetween(x+f.dir*pin[0],y+pin[1],x+f.dir*(pin[0]+2),y+pin[1]-3)
+        }
+        const t = this.dbgText[p].setVisible(this.debug);
+        if (this.debug) {
+          const hb = F.hurtbox(f), a = F.hitbox(f), rect = (b, c) => { g.fillStyle(c, 0.25).fillRect(b.x1, b.y1, b.x2 - b.x1, b.y2 - b.y1); g.lineStyle(0.5, c, 1).strokeRect(b.x1, b.y1, b.x2 - b.x1, b.y2 - b.y1); };
+          rect(hb, F.invulnerable(f) ? 0x8888ff : 0x44ff66); if (a) rect(a, 0xff3344);
+          t.setText(f.state + (f.move ? ':' + f.move : '') + ' t' + f.t + ' f' + frame+'\n'+x+','+y+' v'+f.vx.toFixed(1)+','+f.vy.toFixed(1)+' '+Math.round(this.game.loop.actualFps)+'fps').setPosition(f.x, hb.y1 - 12);
+        }
+      });
+      this.city.paint();this.art.draw();if(G.LAB)return;const hud = this.scene.get('Hud'); if (hud.g && !this.paused && this.M.phase !== 'over') hud.draw(this.M, ['P1', S.mode === 'cpu' ? 'CPU' : 'P2']);
+    }
+  }
+
+  G.game = new Phaser.Game({
+    type: Phaser.CANVAS, parent: 'game', width: C.view.w, height: C.view.h, backgroundColor: '#14152b',
+    pixelArt: true, loader: { imageLoadType: 'HTMLImageElement' }, scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    scene: [Boot, G.Scenes.Menu, Fight, G.Scenes.Hud], audio: { noAudio: true }
+  });
+})(window);
