@@ -7,7 +7,7 @@
   function create(id, slot) {
     const d = C.fighters[id];
     return {
-      id, d, slot, platforms:C.arenas.roof, x: C.stage.spawns[slot], y: 270, vx: 0, vy: 0, dir: slot ? -1 : 1,
+      id, d, slot, ...(id==="joey"?{shift:-1,rage:0,spent:false,fade:0}:{}), platforms:C.arenas.roof, x: C.stage.spawns[slot], y: 270, vx: 0, vy: 0, dir: slot ? -1 : 1,
       clock:0,charge:0,power:0,hot:0,rest:0,onBeat:false,cool:{},shield:0,shots:[],land:0,meter: 0, specialCd: 0, damage:0,grip:96,wall:0,climb:0,wallCd:0,kickTicks:0, guard: C.combat.guard.max, state: 'idle', t: 0, ground: true, jumps: 1,
       move: null, hasHit: false, contact: false, combo: 0, stun: 0, invuln: 0, dashCd: 0,
       coyote: 0, jumpBuf: 0, atkBuf: null, atkBufT: 0, drop: 0, lag: 0, out: false
@@ -157,7 +157,7 @@ function emit(f,m,foe){
     } else if (f.state === 'dead') {
       if (f.ground) f.vx *= 0.85;
     } else if (f.state === 'dash') {
-      f.vx = f.dir * d.dash; f.vy = 0;
+      f.vx = f.dir * d.dash*(f.rage?C.rage.speed:1); f.vy = 0;
       if(f.ground && f.jumpBuf && f.t>=4){set(f,'idle');f.vx=f.dir*d.speed*1.2}
       else if (f.t >= P.dashTime) { f.brake=4; set(f, f.ground ? 'idle' : 'air'); f.vx = f.dir * d.speed; }
     } else if (f.state === 'attack') {
@@ -195,7 +195,7 @@ function emit(f,m,foe){
         if(mx&&mx!==f.dir)f.turn=3;if (mx) f.dir = mx;
         const reversing=mx*f.vx<0;
         const acc = f.ground ? d.accel*(reversing?1.6:1) : d.airAccel*(reversing?1.25:1);
-        const speed=d.speed*(f.power?1.22:f.id==='nick'?1+f.charge*.0016:1)*(inp.slow?.38:inp.walk?.68:1)
+        const speed=d.speed*(f.rage?C.rage.speed:f.power?1.22:f.id==='nick'?1+f.charge*.0016:1)*(inp.slow?.38:inp.walk?.68:1)
         if(mx&&inp.burstP&&f.ground&&!inp.block)f.vx=mx*speed
         else if (mx) f.vx += Math.max(-acc, Math.min(acc, mx * speed - f.vx));
         else f.vx -= Math.sign(f.vx) * Math.min(Math.abs(f.vx), f.ground ? d.friction : 0.07);
@@ -306,7 +306,7 @@ function emit(f,m,foe){
   const place = (f, b) => ({ x1: f.x + (f.dir > 0 ? b[0] : -b[2]), x2: f.x + (f.dir > 0 ? b[2] : -b[0]), y1: f.y + b[1], y2: f.y + b[3] });
   const hurtbox = f => place(f, f.state==="idle"&&f.crouch?[-6,-17,7,0]:f.d.hurtbox);
   const hitbox = f => { if (f.state !== 'attack') return null; const b=moveFrame(f)[2];if(!b)return null
-    const ext=f.d.moves[f.move].grab?0:f.onBeat?6:f.power?4:0
+    const ext=f.rage?C.rage.reach:f.d.moves[f.move].grab?0:f.onBeat?6:f.power?4:0
     return place(f,[b[0]-(b[0]<0?ext:0),b[1],b[2]+ext,b[3]]); };
   const invulnerable = f => f.invuln > 0 || f.state === 'down' && !(f.juggle&&!f.ground&&f.t>5&&f.t<19) || f.state === 'dead' || (f.state === 'dash' && f.t >= P.dashInvuln[0] && f.t <= P.dashInvuln[1]);
 

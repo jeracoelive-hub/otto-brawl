@@ -4,6 +4,7 @@
   const C = G.CFG, S = G.Settings, F = G.Fighter, STEP = 1000 / 60;
 
   function queue(){
+      for(const id of ['joeyRage','joeyShift'])this.load.spritesheet(id,G.ASSETS[id],{frameWidth:256,frameHeight:192})
       this.load.spritesheet('powers',G.ASSETS.powers,{frameWidth:128,frameHeight:128})
       for(let k of ['deck','walkway','cutins'])this.load.image(k,G.ASSETS[k])
       for(const key of ['joeyWall','loganWall','landonWall'])this.load.spritesheet(key,G.ASSETS[key],{frameWidth:256,frameHeight:160})
@@ -89,11 +90,12 @@
  if(S.mode==='train'){
  const drill=e=>{if(this.paused||e.repeat)return
  if(e.code.startsWith('Digit')&&Object.values(G.Input.MAP[0]).some(keys=>keys.includes(e.code))&&!e.altKey)return
+ if(e.code==='Digit6'&&!this.take){for(const f of this.M.fighters)if(f.id==='joey')f.damage=C.rage.threshold;return}
  if(e.code==='Digit1'&&e.shiftKey&&!this.take){
   G.Input.bindings.flush();this.route=!this.route;this.lesson=null;this.playback=this.rec=false;this.resetDrill();return
  }
  if(e.code==='Digit1'){if(this.take)this.restoreTake();else this.resetDrill()}
- if(e.code==='F2'){e.preventDefault();this.manual=!this.manual;this.acc=0}
+ if(e.code==='F2'){e.preventDefault();this.manual=!this.manual;Audio8.rageSync(this.manual?-1:this.M.fighters.find(f=>f.shift>=0)?.shift??-1);this.acc=0}
  if(e.code==='F3'&&this.manual){e.preventDefault();this.advance=true}
  if(e.code==='F4'&&!this.take&&!this.route){e.preventDefault();this.rec=!this.rec;this.playback=false;if(this.rec)this.samples=[]}
  if(e.code==='F6'&&!this.take&&!this.route&&this.samples.length){e.preventDefault();this.rec=false;this.playback=!this.playback;this.cursor=0}
@@ -137,7 +139,8 @@
       this.gore = emit(0xd81828, { speed: { min: 30, max: 120 }, gravityY: 400, lifespan: 450 });
       this.dust = emit(0xb9b4cc, { speedX: { min: -40, max: 40 }, speedY: { min: -18, max: 0 }, lifespan: 300, alpha: { start: 0.8, end: 0 } });
       this.blockFx = emit(0x9fd8ff, { speed: { min: 30, max: 90 }, lifespan: 180 });
-      this.art=new G.StageFX(this);this.camera = new G.FightCamera(this.cameras.main);
+      this.art=new G.StageFX(this);this.rageArt=new G.RageArt(this)
+      this.events.once('shutdown',()=>Audio8.rageSync(-1));this.camera = new G.FightCamera(this.cameras.main);
       if (this.scene.isActive('Hud')) this.scene.stop('Hud');
       if(G.LAB){G.LAB.setup(this);return}this.scene.launch('Hud'); this.scene.bringToTop('Hud');
       this.camera.update(this.M.fighters, true); this.render();
@@ -175,16 +178,17 @@
       return [a, this.ai ? G.AI.think(this.ai, this.M.fighters[1], this.M.fighters[0]) : G.Input.player(1)];
     }
     resetDrill(){
+     Audio8.rageSync(-1)
      this.history=[];this.M=G.Match.create(S.ids.slice(),S.target||C.rules.roundsToWin,S.arena);this.M.phase='fight';this.M.fighters.forEach(f=>{f.spawn=0;f.meter=100})
      if(this.route){Routes.setup(this.M);this.routeFrame=0;this.verdict='';this.guarded=false}
      this.camera.update(this.M.fighters,true)
     }
     tick(inputs) {
-      G.Bench?.tick();this.tickNo++;const frozen=this.M.hitstop>0;
+      G.Bench?.tick();this.tickNo++;const frozen=this.M.hitstop>0||this.M.fighters.some(f=>f.shift>=0);
       const events = [], round = this.M.round;
       const fs=this.M.fighters,before=fs.map(f=>f.damage),live=this.M.phase==='fight'
       if(S.mode==='train'&&live){
- this.M.clock=5941
+ if(!this.M.fighters.some(f=>f.shift>=0))this.M.clock=5941
  if(this.tech&&!frozen&&!this.take){
   const a=fs[0],dir=Number(!!inputs[0].right)-Number(!!inputs[0].left)
   if(a.state==='down'&&!a.ground&&a.t<8)a.vx+=.06*dir
@@ -205,9 +209,12 @@
         if(!f.out)this.stats[1-p].damage+=Math.max(0,f.damage-before[p])
        }
       }
-      this.art.step(events,frozen)
+      const shift=fs.find(f=>f.shift>=0)?.shift??-1
+      Audio8.rageSync(this.manual?-1:shift)
+      if(shift===C.rage.burst&&!S.reduce)this.camera.shake=6*S.shake
+      this.art.step(events,frozen||shift>=0)
       if(G.LAB)return
-      G.Audio8.step(fs,events,frozen);events.forEach(e => this.onEvent(e));
+      if(shift<0)G.Audio8.step(fs,events,frozen);events.forEach(e => this.onEvent(e));
       if(events.some(e=>['hit','guardbreak','ringout'].includes(e.type)))this.camera.shake*=S.shake
       if(round!==this.M.round)for(let em of [this.sparks,this.gore,this.dust,this.blockFx])em.killAll()
       if(!S.shake||S.reduce)this.camera.shake=0;this.camera.update(this.M.fighters, this.M.round !== round);
@@ -323,7 +330,7 @@
     render() {
       if(this.M.phase==='fight'&&!this.paused)G.Bench?.draw()
       const g = this.gfx; g.clear();
-      const view=this.projection?.view
+      const view=this.M.fighters.some(f=>f.shift>=0)?null:this.projection?.view
       const display=view?.phase==='fight'&&this.M.phase==='fight'?view:this.M
       display.fighters.forEach((f, p) => {
         if(display!==this.M&&p!==Arena.slot)f=this.M.fighters[p]
@@ -375,7 +382,7 @@
           t.setText(f.state + (f.move ? ':' + f.move : '') + ' t' + f.t + ' f' + frame+'\n'+x+','+y+' v'+f.vx.toFixed(1)+','+f.vy.toFixed(1)+' '+Math.round(this.game.loop.actualFps)+'fps').setPosition(f.x, hb.y1 - 12);
         }
       });
-      this.city.paint();this.art.draw();if(G.LAB)return;const hud = this.scene.get('Hud'); if (hud.g && !this.paused && this.M.phase !== 'over') hud.draw(this.M, ['P1', S.mode === 'cpu' ? 'CPU' : 'P2']);
+      this.city.paint();this.art.draw();this.rageArt.draw(display);if(G.LAB)return;const hud = this.scene.get('Hud'); if (hud.g && !this.paused && this.M.phase !== 'over') hud.draw(this.M, ['P1', S.mode === 'cpu' ? 'CPU' : 'P2']);
     }
   }
 

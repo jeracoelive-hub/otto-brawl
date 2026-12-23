@@ -5,13 +5,13 @@
 
   function gain(f,n){
     if(f.id==='nick')f.charge=Math.min(100,f.charge+n)
-    if(f.id==='joey'&&!f.power){
+    if(f.id==='joey'&&!f.power&&!f.rage){
       f.charge+=n
       if(f.charge>=100){f.power=300;f.charge=0}
     }
   }
   function apply(a, b, m, box, events, projectile=false) {
-    const hb = F.hurtbox(b);
+    const hb = F.hurtbox(b), dealt=m.damage*(a.rage?C.rage.damage:1);
     const x = (Math.max(box.x1, hb.x1) + Math.min(box.x2, hb.x2)) / 2, y = (Math.max(box.y1, hb.y1) + Math.min(box.y2, hb.y2)) / 2;
     const away = Math.sign(b.x - a.x) || a.dir;
     if(!projectile){a.hasHit=true;a.contact=true}
@@ -24,7 +24,7 @@
     const counter=b.state==='attack'&&b.t<b.d.moves[b.move].wind;if(counter)m={...m,damage:m.damage+2}
      a.meter=Math.min(100,a.meter+m.damage*2); b.meter=Math.min(100,b.meter+m.damage);
     if (!m.grab && b.state === 'block' && (away === -b.dir || b.x === a.x)) {
-      b.guard -= m.damage * K.guard.perDamage; b.damage += Math.round(m.damage * K.guard.chip);
+      b.guard -= m.damage * K.guard.perDamage; b.damage += Math.round(dealt * K.guard.chip);
       b.vx = away * (m.heavy ? 3 : 1.8); a.vx = -away * 0.8;
       if (b.guard <= 0) { b.guard = K.guard.max * 0.5; F.set(b, 'hit'); b.broken=true;b.stun = K.guard.breakStun; events.push({ type: 'guardbreak', f: b, x, y }); }
       else { b.recoil=b.recoilMax=m.heavy?10:6;b.reaction=m.heavy?'guardHeavy':'guardLight';b.stun = m.block; events.push({ type: 'blocked', f: b, x, y }); }
@@ -34,7 +34,7 @@
     if(a.id==='nick'&&m===a.d.moves.drive&&a.charge>=60)m={...m,launch:false,kb:[.65,0]}
     if(!projectile&&a.onBeat)m={...m,damage:m.damage+2}
     b.heavyHit=!!m.heavy;b.broken=false;b.juggle=m===a.d.moves.lift&&b.state!=='down';const combo = (b.state === 'hit'||b.state==='down' ? b.combo : 0) + 1;
-    b.combo = combo; b.damage += Math.max(1,Math.round(m.damage*Math.max(.65,1-(combo-1)*.1)));
+    b.combo = combo; b.damage += Math.max(1,Math.round((a.rage?dealt:m.damage)*Math.max(.65,1-(combo-1)*.1)));
     const scale = Math.min(6.2,(1 + b.damage / K.knockbackGrowth) / b.d.weight);
     b.launchLock = K.airRecover + Math.min(19, Math.max(0,Math.floor((b.damage-70)/6)));
     const dead = false, knock = m.launch || combo > K.comboLimit || !b.ground;
@@ -90,12 +90,35 @@
     if (w >= 0) M.wins[w]++;
     const how = a.out || b.out ? 'RING OUT' : timeUp ? 'TIME' : 'K.O.';
     if(w>=0){M.fighters[w].victory=true;M.fighters[1-w].defeat=true}for(let f of M.fighters)f.shots=[];M.message = w < 0 ? 'DRAW' : how + '  P' + (w + 1) + ' WINS';
+    for(const f of M.fighters)if(f.id==='joey')Object.assign(f,{rage:0,shift:-1,fade:0,spent:false})
     M.phase = 'ko'; M.timer = 170;
     events.push({ type: 'roundover', winner: w });
   }
 
+  // A single shared pause for simultaneous transformations. No input buffering.
+  function transforming(M,events){
+    const R=C.rage,fs=M.fighters
+    if(M.phase!=='fight'||M.clock<=0||fs.some(f=>f.out||f.state==='dead'))return false
+    const running=fs.some(f=>f.shift>=0)
+    if(running){
+      for(const f of fs)if(f.shift>=0){
+        if(++f.shift===R.lock){f.shift=-1;f.rage=R.duration}
+        else if(f.shift===R.burst)events.push({type:'rageBurst',f})
+      }
+      return fs.some(f=>f.shift>=0)
+    }
+    if(M.hitstop)return false
+    let start=false
+    for(const f of fs)if(f.id==='joey'&&!f.spent&&f.damage>=R.threshold&&
+      f.state!=='hit'&&f.state!=='down'&&!(f.state==='block'&&f.stun>0)){
+      Object.assign(f,{spent:true,shift:0,power:0,charge:0,fade:0})
+      events.push({type:'rageStart',f});start=true
+    }
+    return start
+  }
   function step(M, inputs, events) {
     if (M.phase === 'over') return;
+    if(transforming(M,events))return
     if (M.hitstop > 0) {
       M.hitstop--;
       // keep button presses made during hitstop, so cancels feel responsive
@@ -107,6 +130,10 @@
     fs.forEach((f, i) => F.update(f, live ? inputs[i] : null, fs[1 - i], events));
     if (live) {
       M.hitstop = resolve(fs, events);
+      for(const f of fs){
+        if(f.fade)f.fade--
+        if(f.rage&&--f.rage===0)f.fade=C.rage.fade
+      }
       M.clock--;
       finishRound(M, events);
     } else if (M.phase === 'intro') {

@@ -9,7 +9,7 @@ const read=f=>fs.readFileSync(f,'utf8')
 const source=name=>read(name+'.js').replace(/\/\*@([a-z]+)\*\//g,(_,n)=>read(n+'.js'))
 const assets=JSON.parse(scripts[2].split('window.ASSETS=')[1].split(';window.')[0])
 assets.wallArt=scripts[13].match(/'wallArt','([^']+)'/)[1]
-const costumes={powers:'powers',cutins:'cutins',modes:'modes',night:'roster',nick:'nick',wallArt:'nick-wall'}
+const costumes={joeyRage:'joeyRage',joeyShift:'joeyShift',powers:'powers',cutins:'cutins',modes:'modes',night:'roster',nick:'nick',wallArt:'nick-wall'}
 for(const id of ['joey','logan','landon']){
  costumes[id]=id
  costumes[id+'Wall']=id+'-wall'
@@ -41,10 +41,10 @@ function build(web){
    const bytes=fs.readFileSync(name+'.ogg')
    return web?resource(bytes,'ogg'):'data:audio/ogg;base64,'+bytes.toString('base64')
  }
- out[8]='window.CALLS='+JSON.stringify(sound('calls'))+';window.DISTRICT='+JSON.stringify(sound('district'))+';window.SOUND_BANK='+(web?'null':bank)+';window.AUDIO_URL='+JSON.stringify(web?resource(bank,'json'):null)+';window.SCORE='+score+';'+source('audio')
+ out[8]='window.RAGE_WAV='+JSON.stringify('data:audio/wav;base64,'+fs.readFileSync('joey_transformation_audio_mix.wav').toString('base64'))+';window.CALLS='+JSON.stringify(sound('calls'))+';window.DISTRICT='+JSON.stringify(sound('district'))+';window.SOUND_BANK='+(web?'null':bank)+';window.AUDIO_URL='+JSON.stringify(web?resource(bank,'json'):null)+';window.SCORE='+score+';'+source('audio')
  out[10]=source('metrics')+';'+source('drills')+';'+source('lab')+';'+source('menus')
  out[11]=source('stage')
- out[13]=source('fight')
+ out[13]=source('rage')+';'+source('fight')
  let i=0
  const result=html.replace(/<script>[\s\S]*?<\/script>/g,()=>'<script>'+out[i++]+'</script>').replace('</style><div id="game">',()=>read('polish.css')+'</style><div id="game">')
  if(web){

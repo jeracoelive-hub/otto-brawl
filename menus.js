@@ -442,7 +442,7 @@ class Hud extends Phaser.Scene{
  f.id==='nick'?(f.charge>=60?'REDLINE ':'PACE ')+f.charge:
  f.id==='landon'?(beat<5||beat>=26?'◆ BEAT ◆':'BEAT '+Math.ceil((26-beat)/6)):
  (f.hot?'COOLING ':'HEAT ')+f.charge
- text=text||passive
+ text=f.shift>=0?'RAGE • AWAKENING':f.rage?'RAGE '+(f.rage/60).toFixed(1)+'s':text||passive
  set(this.moves[p],text);this.moves[p].hidden=!text
  if(this.tt[p]>0&&!--this.tt[p])set(this.shouts[p],'')
  })

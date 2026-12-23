@@ -5,11 +5,27 @@
  let track='',duck,energy=0,nowSpeaking,priority=0,queue=[],started=false,quietUntil=0,paused=false
  let step=0,next=0,bpm=136,playTicks=0,accentUntil=0,vacuum=0,limit=false,activeTrack='',peakRound=false
  const playing=new Set()
+ let roar=null,rageBuffer=null,shiftFrame=-1,offset=0
+ function stopRoar(){
+  if(roar){roar.stop();roar.disconnect();roar=null;mix()}
+ }
+ A.rageSync=frame=>{
+  const rewind=frame<shiftFrame
+  shiftFrame=frame
+  if(rewind||frame<0||paused){stopRoar();return}
+  if(!rageBuffer||!ctx)return
+  const time=frame/60
+  if(roar&&Math.abs(ctx.currentTime-offset-time)<.12)return
+  stopRoar()
+  if(time>=rageBuffer.duration)return
+  roar=ctx.createBufferSource();roar.buffer=rageBuffer
+  roar.connect(buses.voices);offset=ctx.currentTime-time;roar.start(0,time);mix()
+ }
  function mix(){
   if(!duck)return
   const t=ctx.currentTime,g=duck.gain
   g.cancelScheduledValues(t)
-  const duckLevel=u=>paused?.09:u<vacuum?.025:nowSpeaking?.29:u<accentUntil?.45:1
+  const duckLevel=u=>paused?.09:roar?.13:u<vacuum?.025:nowSpeaking?.29:u<accentUntil?.45:1
   g.setTargetAtTime(duckLevel(t),t,.018)
   for(const at of [vacuum,accentUntil].filter(x=>x>t).sort((a,b)=>a-b))g.setTargetAtTime(duckLevel(at),at,.055)
  }
@@ -132,7 +148,7 @@
   cue(({joey:'engine',nick:'red',landon:'stalk',logan:'fang'})[id],null,lock?.57:.33,lock?1:1.12,'menu')
   if(lock){cue(id+'ha',null,.31,1,'voices');A.say(id,4,priority===4&&!!nowSpeaking)}
  }
- A.pause=v=>{paused=v;if(v){hush();if(ctx)for(const note of playing)fade(note,ctx.currentTime)}else if(ctx)next=ctx.currentTime+.02;mix();cue('lock',null,.3,v?.69:1.36,'menu')}
+ A.pause=v=>{paused=v;A.rageSync(shiftFrame);if(v){hush();if(ctx)for(const note of playing)fade(note,ctx.currentTime)}else if(ctx)next=ctx.currentTime+.02;mix();cue('lock',null,.3,v?.69:1.36,'menu')}
  A.round=m=>{quietCombo=0;hush();A.song('');cue('inhale',null,.33,1,'voices');A.say('r'+(m.wins.every(x=>x===m.target-1)?5:m.round),5)}
  A.score=(m,events)=>{
   if(!ctx)return
@@ -191,6 +207,7 @@
    const b=buses[k]=ctx.createGain();b.connect(master)
   }
   refresh()
+  if(G.RAGE_WAV)loadSound(G.RAGE_WAV,b=>{rageBuffer=b;A.rageSync(shiftFrame)})
   loadSound(G.CALLS,installCalls);loadSound(G.DISTRICT,data=>{backing=data;if(!loop&&['battle','final'].includes(track)){for(const note of playing)fade(note,ctx.currentTime);startLoop()}})
   if(G.AUDIO_URL){
    const fetchAudio=()=>fetch(G.AUDIO_URL).then(r=>r.json()).then(samples=>{Object.assign(bank,samples);decode()}).catch(()=>{addEventListener('pointerdown',fetchAudio,{once:true})})
