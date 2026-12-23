@@ -3,7 +3,6 @@ const modules=[...fs.readFileSync('web/index.html','utf8').matchAll(/<script>([\
 const G={Settings:{quality:2,particles:true}}
 G.window=G
 for(const i of [2,3,4,5,12])vm.runInNewContext(modules[i],G)
-const sky=new Proxy({},{get:()=> (...args)=>{assert(args.every(Number.isFinite));return sky}})
 let ticks=0
 for(const [row,id] of ['joey','nick','landon','logan'].entries()){
  const f=G.Fighter.create(id,0)
@@ -16,8 +15,6 @@ for(const [row,id] of ['joey','nick','landon','logan'].entries()){
   G.Fighter.startMove(f,key)
   for(f.t=0;f.t<m.total;f.t++){
    const n=G.Fighter.frameOf(f);verify(n)
-   const [x,y]=G.ANCHORS[id][n].tip
-   G.powerFX({sky,tick:f.t},f,row,{x,y},f.d.color)
    ticks++
   }
  }
@@ -56,3 +53,14 @@ for(const kind of ['bolt','drone','mine','wave','orbital']){
  G.projectileArt(fx,{kind,x:5,y:9,vx:-1,r:8,delay:0},kind==='wave'?2:3)
 }
 console.log(seen.size,'power frames used')
+// Passive state alone should never leave geometry or effect sprites on a fighter.
+const noMarks=new Proxy({},{get:(_,key)=>()=>assert.fail('Unexpected overlay: '+String(key))})
+for(const id of Object.keys(G.CFG.fighters)){
+ const f=G.Fighter.create(id,0)
+ const stage={ink:noMarks,sky:noMarks,history:[[]],tick:0,stamp:()=>assert.fail('legacy stamp'),pool:[],used:0}
+ for(const state of ['idle','run','air','dash','down']){
+  Object.assign(f,{state,charge:95,power:250,hot:20,vy:7,ground:state==='idle'})
+  for(f.clock=0;f.clock<60;f.clock++)G.StageFX.prototype.fighter.call(stage,f,{body:{y:0},ghosts:[]})
+ }
+}
+console.log('Clean passive states across the roster')

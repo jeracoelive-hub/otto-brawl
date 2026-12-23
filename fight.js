@@ -368,10 +368,6 @@
          v.tracker.setText(arrow+' P'+(p+1)+(f.jumps?' J':'')+(!f.riseUsed?' ↑':''))
           .setPosition(this.camera.x+Math.min(hw-22,Math.max(22-hw,dx)),this.camera.y+Math.min(hh-16,Math.max(-hh+43,dy)))
         }
-        if(f.state==='block'&&f.recoil&&!S.reduce){
-          const pin=G.ANCHORS[f.id][frame].tip
-          g.lineStyle(.6,f.reaction==='parry'?0xffef92:d.color,.8).lineBetween(x+f.dir*pin[0],y+pin[1],x+f.dir*(pin[0]+2),y+pin[1]-3)
-        }
         const t = this.dbgText[p].setVisible(this.debug);
         if (this.debug) {
           const hb = F.hurtbox(f), a = F.hitbox(f), rect = (b, c) => { g.fillStyle(c, 0.25).fillRect(b.x1, b.y1, b.x2 - b.x1, b.y2 - b.y1); g.lineStyle(0.5, c, 1).strokeRect(b.x1, b.y1, b.x2 - b.x1, b.y2 - b.y1); };
