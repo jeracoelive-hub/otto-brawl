@@ -84,7 +84,7 @@
   node.buffer=backing;node.loop=true;g.gain.value=.48
   node.connect(g).connect(buses.music)
   node.onended=()=>{node.disconnect();g.disconnect()}
-  node.start();loop={node,g};bpm=120
+  node.start();loop={node,g};bpm=89.4032 // Hard Parade, 64 beats at the original playback speed
  }
  function pump(){
   if(loop)return
