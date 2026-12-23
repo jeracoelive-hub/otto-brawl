@@ -57,7 +57,17 @@
    sample(k,t+delay*unit,p,v*level,l*unit,pan,ch===1?'vocals':'music')
   }
  }
- let backing=null,loop=null
+ let backing=null,lobby=null,loop=null
+ function currentMusic(){
+  if(track==='title'||track==='select')return lobby
+  if(track==='battle'||track==='final')return backing
+  return null
+ }
+ function musicReady(){
+  if(loop||!currentMusic())return
+  for(const note of playing)fade(note,ctx.currentTime)
+  startLoop()
+ }
  const calls='title choose joey nick landon logan ready r1 r2 r3 r4 r5 fight out ko perfect time w1 w2 win loss broken parry streak wow counter'.split(' ')
  const samples=[35027,32368,34494,29011,31545,29079,35615,31186,30005,30366,31093,30283,27574,28637,29585,31402,31868,30414,31575,32602,32124,31444,29293,30753,28197,34926]
  function loadSound(url,ready){
@@ -81,10 +91,12 @@
  }
  function startLoop(){
   const node=ctx.createBufferSource(),g=ctx.createGain()
-  node.buffer=backing;node.loop=true;g.gain.value=.48
+  node.buffer=currentMusic();node.loop=true
+  g.gain.value=0
+  g.gain.setTargetAtTime(.48,ctx.currentTime,.018)
   node.connect(g).connect(buses.music)
   node.onended=()=>{node.disconnect();g.disconnect()}
-  node.start();loop={node,g};bpm=89.4032 // Hard Parade, 64 beats at the original playback speed
+  node.start();loop={node,g};bpm=node.buffer===lobby?140:89.4032
  }
  function pump(){
   if(loop)return
@@ -99,8 +111,11 @@
  A.song=k=>{
   if(!ctx||track===k)return
   for(const note of playing)fade(note,ctx.currentTime)
+  if(loop&&loop.node.buffer===lobby&&(k==='title'||k==='select')){
+   track=activeTrack=k;return
+  }
   stopLoop();track=k;activeTrack=k;limit=false;energy=playTicks=step=0;paused=false;accentUntil=vacuum=0
-  bpm=library[k]?.bpm||150;next=ctx.currentTime+.010;mix();if(backing&&['battle','final'].includes(k))startLoop();else pump()
+  bpm=library[k]?.bpm||150;next=ctx.currentTime+.010;mix();if(currentMusic())startLoop();else pump()
  }
  A.tempo=()=>bpm
  function accelerate(m){
@@ -142,7 +157,7 @@
  A.panel=k=>{
   if(k==='select'){A.song(k);A.say('choose',3)}
   if(k==='vs'){A.song(k);A.say('ready',2,true)}
-  if(k==='title'&&ctx){hush();A.song(k)}
+  if(['title','casual','ranked','custom','waiting'].includes(k)&&ctx){if(k==='title')hush();A.song('title')}
  }
  A.pick=(id,lock)=>{
   cue(({joey:'engine',nick:'red',landon:'stalk',logan:'fang'})[id],null,lock?.57:.33,lock?1:1.12,'menu')
@@ -208,7 +223,9 @@
   }
   refresh()
   if(G.RAGE_WAV)loadSound(G.RAGE_WAV,b=>{rageBuffer=b;A.rageSync(shiftFrame)})
-  loadSound(G.CALLS,installCalls);loadSound(G.DISTRICT,data=>{backing=data;if(!loop&&['battle','final'].includes(track)){for(const note of playing)fade(note,ctx.currentTime);startLoop()}})
+  loadSound(G.CALLS,installCalls)
+  loadSound(G.ANGEL,data=>{lobby=data;musicReady()})
+  loadSound(G.DISTRICT,data=>{backing=data;musicReady()})
   if(G.AUDIO_URL){
    const fetchAudio=()=>fetch(G.AUDIO_URL).then(r=>r.json()).then(samples=>{Object.assign(bank,samples);decode()}).catch(()=>{addEventListener('pointerdown',fetchAudio,{once:true})})
    fetchAudio()
