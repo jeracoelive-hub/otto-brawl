@@ -5,6 +5,7 @@
 
   function queue(){
       for(let k of ['deck','walkway'])this.load.image(k,G.ASSETS[k])
+      for(const key of ['joeyWall','loganWall','landonWall'])this.load.spritesheet(key,G.ASSETS[key],{frameWidth:256,frameHeight:160})
       this.load.spritesheet('wallArt',G.ASSETS.wallArt,{frameWidth:256,frameHeight:160});this.load.spritesheet('effects',G.ASSETS.effects,{frameWidth:192,frameHeight:192});const size = {}; Object.values(C.fighters).forEach(d => [d.sheet, d.fx, d.clean].forEach(k => { if (k) size[k] = d.frame; }));
       for (const k in size) this.load.spritesheet(k, G.ASSETS[k], { frameWidth: size[k][0], frameHeight: size[k][1] });
   }
@@ -333,7 +334,8 @@
         if(f.state==='air'&&(f.wall||f.kickTicks)){
           const pose=f.kickTicks?2:f.climb&&f.climb%10<7?1:0
           const index=pose*4+['joey','nick','landon','logan'].indexOf(f.id)
-          v.body.setTexture('wallArt',index).setOrigin(.5,.9).setFlipX((f.wall||f.kickDir)<0).setPosition(x,Math.round(f.y))
+          const wallKey=f.id+'Wall'
+          v.body.setTexture(G.ASSETS[wallKey]?wallKey:'wallArt',G.ASSETS[wallKey]?pose:index).setOrigin(.5,.9).setFlipX((f.wall||f.kickDir)<0).setPosition(x,Math.round(f.y))
           if(v.fx)v.fx.setAlpha(0)
           if(f.wall){
            const hand=x+f.wall*5
