@@ -83,7 +83,7 @@ const intel={
  logan:'Mine the approach. Keep moving while your barrier recharges.'
 }
 const invite=location.hash.match(/^#room=([0-9A-F]{6})$/i)?.[1].toUpperCase()
-const stageName=k=>k==='train'?'Last Train':'Rooftops'
+const stageName=k=>k==='train'?'Last Train':'Piazza Nuova'
 const N=G.Arena={arena:'roof',online:false,frames:[],pick:'joey',wins:3,send(type,data={}){
  if(type==='input'){data.match=this.match;data.seq=++this.seq;data.intended=this.tick+1}
  if(this.ws?.readyState===1)this.ws.send(JSON.stringify({type,...data}))

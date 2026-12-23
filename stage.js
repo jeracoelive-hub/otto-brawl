@@ -105,4 +105,135 @@ class Midnight{
  }
 }
 G.Midnight=Midnight
+// Draw each architectural piece once at two texels per world unit.
+function masonry(s,p,index){
+ const {x,y,w,h,solid}=p,key='piazza-ledge-'+index
+ if(!s.textures.exists(key)){
+  const tex=s.textures.createCanvas(key,w*2,(solid?h:16)*2),c=tex.getContext()
+  function box(col,u,v,a,b){c.fillStyle=col;c.fillRect(u,v,a,b)}
+  const W=w*2,H=h*2,ink='#211629',gold='#f9bd54'
+  let seed=index+71
+  const rnd=n=>((seed=seed*16807%2147483647)%n)
+  if(solid){
+   box(ink,0,0,W,H)
+   for(let j=0;j<13;j++)for(let i=-j%2*17;i<W;i+=34){
+    const l=Math.max(2,i),d=Math.min(W-2,i+33)-l,t=22+j*14
+    box(['#865044','#985747','#774041','#834745'][rnd(4)],l,t,d,13)
+    box('#c17b55',l,t,d,2);box('#542e37',l,t+11,d,2)
+    for(let a=0;a<6;a++)box('#693942',l+rnd(d-3),t+3+rnd(8),2,1)
+   }
+   for(const mid of [100,280]){
+    for(let row=0;row<69;row++){
+     const q=Math.floor(Math.sqrt(68**2-(68-row)**2))
+     box(ink,mid-q,95+row,q*2,1)
+    }
+    box(ink,mid-68,164,136,16)
+    for(let a=0;a<15;a++){
+     c.save();c.translate(mid,95+68);c.rotate((a-7)*Math.PI/15)
+     box('#402639',-10,-88,20,24);box(a%2?'#cd865c':'#e49f69',-9,-87,18,21)
+     box('#ffce88',-9,-87,18,3);box('#965349',-9,-71,18,5);c.restore()
+    }
+    for(let a=-48;a<=48;a+=12){
+     const v=173-Math.floor(Math.sqrt(58**2-a*a))
+     box('#372338',mid+a,v,3,180-v);box('#633440',mid+a,v,1,180-v)
+    }
+    box('#492b38',mid-12,72,24,29);box('#e9a662',mid-10,72,20,24);box('#ffe19e',mid-10,72,20,4)
+    box('#954039',mid-6,79,12,12);box(gold,mid-3,82,6,6)
+   }
+   for(let u of [3, W-31,176]){
+    box('#493041',u,46,28,134)
+    for(let j=0;j<8;j++){
+     box('#b0614a',u+2,49+j*17,24,16);box('#e9a262',u+2,49+j*17,5,16)
+     box('#763846',u+20,49+j*17,6,16)
+    }
+    box(ink,u-3,32,34,17);box('#d7965f',u-2,35,32,8)
+    box('#ffe5ab',u-2,35,32,2)
+   }
+   box(ink,0,0,W,36);box('#894332',2,5,W-4,16)
+   for(let i=2;i<W-2;i+=29){
+    const d=Math.min(W-i-2,28)
+    box('#e6a368',i,4,d,9);box('#ffe2a1',i,4,d,3);box('#c17753',i,13,d,4)
+   }
+   box('#b25f3f',2,27,W-4,5);box(gold,2,27,W-4,1)
+   for(let u=7;u<W-4;u+=13)box('#d88846',u,21,6,3)
+   for(const root of [39,53,132,154,226,307,327,342]){
+    const n=6+rnd(22)
+    for(let i=0;i<n;i++){
+     const a=root+Math.floor(Math.sin(i*.65)*4)+rnd(7),b=31+i*2
+     box('#16252a',a-2,b-1,10,6);box('#257358',a,b,6,4)
+     box(rnd(6)?'#94b846':'#ff6354',a,b,4,2)
+    }
+   }
+   for(const u of [0,W-4]){box('#ffb84e',u,0,4,18);box('#ffedaa',u,0,4,9)}
+  }else{
+   const red=index===4
+   for(let u of [8,W-24]){
+    box(ink,u,10,16,9);box(ink,u+4,19,8,7)
+    box('#99533e',u+4,10,8,10);box(gold,u+5,19,6,3)
+   }
+   box(ink,0,0,W,13)
+   for(let i=0;i<W;i+=10){
+    const light=i%20!==0
+    box(ink,i+1,12,8,3)
+    box(light?'#ffe2ac':red?'#ef5138':'#14a697',i+1,3,9,6)
+    box(light?'#cb926c':red?'#a42c35':'#116066',i+1,9,9,2)
+    box(light?'#cb926c':red?'#a42c35':'#116066',i+2,11,6,2)
+   }
+   box(gold,0,2,W,1)
+  }
+  box('#fff5b4',0,0,W,2)
+  tex.refresh()
+ }
+ s.add.image(x,y,key).setOrigin(0).setScale(.5).setDepth(1)
+}
+class Piazza{
+ constructor(s){
+  this.s=s
+  this.pan=s.add.image(320,180,'piazza').setDepth(-5)
+  this.air=s.add.graphics().setDepth(-4)
+  this.tint=s.add.rectangle(320,180,1,1,0x140f2d).setDepth(-3)
+  this.rim=s.add.graphics().setDepth(1.2)
+  CFG.arenas[s.M.arena].forEach((p,i)=>masonry(s,p,i))
+ }
+ paint(){
+  const s=this.s,c=s.cameras.main,z=c.zoom,t=s.tickNo||0
+  const cx=c.scrollX+c.width/2,cy=c.scrollY+c.height/2
+  const w=Math.max(c.width*1.10/z,c.height*1.125*16/9/z,340),h=w*9/16
+  const x=cx-Math.max(-w*.04,Math.min(w*.04,(cx-320)*.105))
+  const y=cy-Math.min(h*.052,Math.max(-h*.04,(cy-180)*.19))
+  this.pan.setPosition(x,y).setDisplaySize(w,h)
+  this.tint.setPosition(cx,cy).setDisplaySize(w*1.3,h*1.3).setAlpha(S.contrast?.53:.235)
+  const g=this.air.clear().setPosition(x-w/2,y-h/2).setScale(w/800)
+  const rim=this.rim.clear()
+  if(S.contrast)for(const p of CFG.arenas[s.M.arena])rim.fillStyle(0xffffff).fillRect(p.x,p.y,p.w,1.3)
+  if(S.reduce||!S.ambient)return
+  if(S.lights)for(const [a,b] of [[193,61],[289,77],[387,84],[502,71],[576,61]]){
+   const glow=.76+.18*Math.sin(t*.055+a)+.06*Math.cos(t*.19+b)
+   for(let i=1;i<=3;i++)g.fillStyle(0xffc64e,.11*glow).fillCircle(a,b,9*i)
+   g.fillStyle(0xfff8ad,.5*glow).fillRect(a-4,b-6,8,12)
+  }
+  // Waterfalls are attached to the painted tiers in backdrop coordinates.
+  for(let [a,b,l,d] of [[410,181,20,10],[410,203,24,26],[410,235,45,48],[343,293,23,8],[474,293,23,8]]){
+   for(let i=0;i<10;i++){
+    const u=((t*1.8+i*17)%l)/l,side=i%2?1:-1
+    const px=a+side*(d*(.78+.05*(i%5))+(d>8?5:1)*Math.sqrt(u))
+    g.fillStyle(i%3?0xe9ffff:0x7cdfff,.7*(1-u*.6)).fillRect(Math.round(px),b+Math.floor(u*l),1.5,3)
+   }
+  }
+  if(!S.particles)return
+  for(let i=0;i<(S.quality===0?9:25);i++){
+   const age=(t*(.5+i%3*.13)+i*79)%390
+   const px=(i*137+age*.56+Math.sin(age*.046+i)*13)%800
+   const py=age+14*Math.sin(i+age*.017)
+   g.fillStyle(i%3?0xff6383:0xfac551,.88*Math.min(1,age/30,(390-age)/34)).fillRect(px,py,2+2*Math.cos(age*.12)**2,2)
+  }
+  for(let i=0;i<3;i++){
+   const a=(t*.54)%1060-109+i*15,b=114-29*Math.sin(a*.007)+i*6
+   if(a<245||a>565)continue
+   const flap=Math.round(3*Math.sin(t*.19+i))
+   g.lineStyle(1.6,0x2d2941,.85).lineBetween(a-5,b-flap,a,b).lineBetween(a,b,a+5,b-flap)
+  }
+ }
+}
+G.Piazza=Piazza
 })(window)

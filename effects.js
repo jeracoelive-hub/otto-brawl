@@ -56,7 +56,7 @@ class StageFX{
   this.used=0;this.ink.clear();this.sky.clear()
   const t=this.tick,s=this.s,ultimate=s.M.fighters.some(f=>f.move==='ultimate')
   this.haze.setAlpha(G.LAB?(1-G.LAB.brightness)*.95:ultimate&&!S.dim?.36:0)
-  if(!G.LAB&&S.particles&&S.ambient&&!S.reduce){
+  if(s.M.arena==='train'&&!G.LAB&&S.particles&&S.ambient&&!S.reduce){
    let g=this.sky
    for(let j=0;j<33;j++){
     let x=(j*73+t*.09)%650,y=267-(j*37+t*.12)%132

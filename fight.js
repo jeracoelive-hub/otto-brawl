@@ -6,7 +6,7 @@
   function queue(){
       for(const id of ['joeyRage','joeyShift'])this.load.spritesheet(id,G.ASSETS[id],{frameWidth:256,frameHeight:192})
       this.load.spritesheet('powers',G.ASSETS.powers,{frameWidth:128,frameHeight:128})
-      for(let k of ['deck','walkway','cutins'])this.load.image(k,G.ASSETS[k])
+      for(let k of ['deck','walkway','cutins','piazza'])this.load.image(k,G.ASSETS[k])
       for(const key of ['joeyWall','loganWall','landonWall'])this.load.spritesheet(key,G.ASSETS[key],{frameWidth:256,frameHeight:160})
       this.load.spritesheet('wallArt',G.ASSETS.wallArt,{frameWidth:256,frameHeight:160});this.load.spritesheet('effects',G.ASSETS.effects,{frameWidth:192,frameHeight:192});const size = {}; Object.values(C.fighters).forEach(d => [d.sheet, d.fx, d.clean].forEach(k => { if (k) size[k] = d.frame; }));
       for (const k in size) this.load.spritesheet(k, G.ASSETS[k], { frameWidth: size[k][0], frameHeight: size[k][1] });
@@ -149,7 +149,7 @@
        Arena.send('ready')
       }
     }
-    scenery(){this.city=new G.Midnight(this)}
+    scenery(){this.city=this.M.arena==='train'?new G.Midnight(this):new G.Piazza(this)}
     restoreTake(){
       const r=Timeline.rewind(this.take.clip)
       this.M=r.m;this.rivalFrames=r.frames;this.cursor=0

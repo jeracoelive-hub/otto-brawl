@@ -1,7 +1,7 @@
 // Read move timing from the same definitions that resolve the hits.
 (function(G){
  const lessons=[
- ['Move across the roof',f=>Math.abs(f.vx)>1],
+ ['Move across the stage',f=>Math.abs(f.vx)>1],
  ['Jump, then jump again in the air',f=>!f.ground&&f.jumps===0],
  ['Use rising recovery',f=>f.riseUsed],
  ['Hold guard on the ground',f=>f.state==='block'],
