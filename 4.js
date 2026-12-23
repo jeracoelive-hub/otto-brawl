@@ -63,7 +63,7 @@
 
 const base=C.fighters.male;
 const roster={};
-const specs=[['joey','JOEY · THE GLITCH','Heavy bruiser / slow recovery',0xb66cff,1.65,1.25,1.5,1.05,4.3],['nick','NICK · THE SPEEDSTER','Rushdown / short reach',0xff435c,2.85,.86,.8,.85,6.4],['landon','LANDON · THE ROCKSTAR','Wide swings / lower damage',0xc58aff,2.05,1.0,.85,1.45,5.0],['logan','LOGAN · THE TECHNICIAN','Long reach / light defense',0x42dfff,1.95,.88,.9,1.7,5.2]];
+const specs=[['joey','JOEY · THE GLITCH','Heavy bruiser / slow recovery',0xff962f,1.65,1.25,1.5,1.05,4.3],['nick','NICK · THE SPEEDSTER','Rushdown / short reach',0xff435c,2.85,.86,.8,.85,6.4],['landon','LANDON · THE ROCKSTAR','Wide swings / lower damage',0xc58aff,2.05,1.0,.85,1.45,5.0],['logan','LOGAN · THE TECHNICIAN','Long reach / light defense',0x42dfff,1.95,.88,.9,1.7,5.2]];
 for(const [id,name,blurb,color,speed,weight,damage,reach,dash] of specs){
  const d=JSON.parse(JSON.stringify(base)); Object.assign(d,{name,blurb,color,speed,weight,dash,sheet:id,fx:null});
  for(const m of Object.values(d.moves)){m.damage=Math.round(m.damage*damage); for(const fr of m.frames){if(fr[2])fr[2][2]=Math.round(fr[2][2]*reach); if(id==='joey')fr[1]+=2; if(id==='nick')fr[1]=Math.max(2,fr[1]-1);}m.total=m.frames.reduce((a,f)=>a+f[1],0);}
