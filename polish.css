@@ -142,3 +142,9 @@
 #ui.reduce .hub .fighter.picked .portrait,#ui.reduce .duel .poster{animation:none}
 @media(prefers-reduced-motion:reduce){#ui .embers{display:none}#ui .duel .poster,#ui .hub .fighter.picked .portrait{animation:none!important}}
 #ui .duel .matchup{white-space:normal;max-width:340px;font-size:14px;line-height:17px}#ui .duel.b .matchup{text-align:right}
+
+.superStrip{position:absolute;top:112px;left:0;z-index:9;width:480px;height:110px;box-sizing:border-box;padding:23px 0 0 32px;pointer-events:none;background-size:100% 100%,100% 400%;font:italic 900 26px/1.25 Arial,sans-serif;text-transform:uppercase;text-shadow:2px 3px 2px #060313;border-block:2px solid;clip-path:polygon(0 0,100% 0,91% 100%,0 100%);--entry:-105%;animation:superIn .77s cubic-bezier(.2,.85,.25,1) both}
+.superStrip small{display:block;letter-spacing:3px;font:bold 13px/1.8 Arial;color:white}
+.superStrip.slot1{left:auto;right:0;--entry:105%;padding-left:54px;clip-path:polygon(9% 0,100% 0,100% 100%,0 100%)}
+@keyframes superIn{0%,100%{transform:translateX(var(--entry));opacity:0}17%,76%{transform:translateX(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){.superStrip{display:none}}

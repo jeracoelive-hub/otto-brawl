@@ -280,7 +280,7 @@ function emit(f,m,foe){
  for(let fr of m.frames){t+=fr[1];if(fr[2])last=t}
  return get(f.move,f.t<m.wind?3*f.t/m.wind:f.t<last?3+2*(f.t-m.wind)/(last-m.wind):5+2*(f.t-last)/Math.max(1,m.total-last))
  }
- if(f.state==='hit'&&f.broken)return f.t<8?get('break',f.t/2):f.stun<9?get('guardRecover',(8-f.stun)/2):53
+ if(f.state==='hit'&&f.broken)return f.t<8?get('break',f.t/2):f.stun<9?get('guardRecover',(8-f.stun)/2):get('stun')
  if(f.state==='hit'&&f.heavyHit)return get('heavyhurt',f.t/3)
  if(f.state==='idle'||f.state==='run'){
    if(f.spawn)return get('spawn',(18-f.spawn)/3)

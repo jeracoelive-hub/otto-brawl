@@ -9,7 +9,7 @@ const read=f=>fs.readFileSync(f,'utf8')
 const source=name=>read(name+'.js').replace(/\/\*@([a-z]+)\*\//g,(_,n)=>read(n+'.js'))
 const assets=JSON.parse(scripts[2].split('window.ASSETS=')[1].split(';window.')[0])
 assets.wallArt=scripts[13].match(/'wallArt','([^']+)'/)[1]
-const costumes={modes:'modes',night:'roster',nick:'nick',wallArt:'nick-wall'}
+const costumes={cutins:'cutins',modes:'modes',night:'roster',nick:'nick',wallArt:'nick-wall'}
 for(const id of ['joey','logan','landon']){
  costumes[id]=id
  costumes[id+'Wall']=id+'-wall'
@@ -35,7 +35,7 @@ function build(web){
  out[2]='window.ASSETS='+JSON.stringify(images)+';window.CLIPS='+read('clips.json')+';window.ANCHORS='+scripts[2].split(';window.ANCHORS=')[1]
  for(let i=3;i<=5;i++)out[i]=source(i+1)
  out[5]+='\n;'+source('timeline')+';'+source('prediction')
- out[6]=source('ai');out[12]=source('effects')
+ out[6]=source('ai');out[12]=source('spectacle')+';'+source('effects')
  out[7]=source('input')
  const sound=name=>{
    const bytes=fs.readFileSync(name+'.ogg')

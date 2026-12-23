@@ -4,7 +4,7 @@
   const C = G.CFG, S = G.Settings, F = G.Fighter, STEP = 1000 / 60;
 
   function queue(){
-      for(let k of ['deck','walkway'])this.load.image(k,G.ASSETS[k])
+      for(let k of ['deck','walkway','cutins'])this.load.image(k,G.ASSETS[k])
       for(const key of ['joeyWall','loganWall','landonWall'])this.load.spritesheet(key,G.ASSETS[key],{frameWidth:256,frameHeight:160})
       this.load.spritesheet('wallArt',G.ASSETS.wallArt,{frameWidth:256,frameHeight:160});this.load.spritesheet('effects',G.ASSETS.effects,{frameWidth:192,frameHeight:192});const size = {}; Object.values(C.fighters).forEach(d => [d.sheet, d.fx, d.clean].forEach(k => { if (k) size[k] = d.frame; }));
       for (const k in size) this.load.spritesheet(k, G.ASSETS[k], { frameWidth: size[k][0], frameHeight: size[k][1] });
@@ -123,7 +123,7 @@
  }
       this.events.once('shutdown',()=>Audio8.ambience(false))
       this.views = [0, 1].map(p => ({
-        ghosts:[0,1,2].map(()=>this.add.sprite(0,0,C.fighters[S.ids[p]].sheet).setScale(.2).setDepth(3)),shadow: this.add.ellipse(0, 0, 18, 4, 0x000000, 0.35).setDepth(2),
+        ghosts:[0,1,2].map(()=>this.add.sprite(0,0,C.fighters[S.ids[p]].sheet).setScale(.238).setDepth(3)),shadow: this.add.ellipse(0, 0, 18, 4, 0x000000, 0.35).setDepth(2),
         body: this.add.sprite(0, 0, C.fighters[S.ids[p]].sheet).setDepth(5 + p),
         fx: C.fighters[S.ids[p]].fx ? this.add.sprite(0, 0, C.fighters[S.ids[p]].fx).setDepth(8) : null,
         tracker:this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'23px',backgroundColor:'#080a20',color:p?'#ffcf70':'#85edff'}).setScale(.33).setOrigin(.5).setDepth(24),
@@ -333,7 +333,7 @@
         const sheet = d.clean && (!S.blood || f.state === 'down') ? d.clean : d.sheet;
         for (const [s, key] of [[v.body, sheet], [v.fx, d.fx]]) {
           if (!s) continue;
-          s.setScale(.2).setTexture(key, frame).setOrigin(flip ? 1 - ox : ox, oy).setFlipX(flip).setPosition(x, y);
+          s.setScale(.238).setTexture(key, frame).setOrigin(flip ? 1 - ox : ox, oy).setFlipX(flip).setPosition(x, y);
           s.setAlpha(f.invuln > 0 && (this.tickNo >> 2) & 1 ? 0.45 : f.state === 'dash' ? 0.65 : 1);
         }
         if (!S.dim && f.state==='hit'&&f.t<3)v.body.setTexture('light'+sheet,frame)
@@ -357,7 +357,7 @@
         const floor = C.arenas[this.M.arena].filter(q => f.x > q.x && f.x < q.x + q.w && q.y >= f.y - 1).map(q => q.y).sort((a, b) => a - b)[0];
         const fade=1/(1+Math.max(0,(floor||y)-y)*.02)
         v.shadow.setVisible(floor !== undefined).setPosition(x,floor||0).setScale(fade).setAlpha(.45*fade)
-        v.tag.setPosition(x, Math.round(f.y) + d.hurtbox[1] - 9).setVisible(f.state !== 'dead');
+        v.tag.setPosition(x, Math.round(f.y) + d.hurtbox[1] - 16).setVisible(f.state !== 'dead');
         const cam=this.cameras.main,hw=cam.width/(2*cam.zoom),hh=cam.height/(2*cam.zoom)
         const dx=x-this.camera.x,dy=y-14-this.camera.y
         const off=Math.abs(dx)>hw||Math.abs(dy)>hh

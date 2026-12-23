@@ -3,7 +3,7 @@
 // Boxes are [x1, y1, x2, y2] relative to the fighter's feet, for a right-facing fighter.
 (function (G) {
   const C = G.CFG = {
-    view: { w: 1280, h: 720, zooms: [4, 3, 2] },
+    view: { w: 1280, h: 720, zooms: [5, 4, 3, 2] },
     stage: {
       w: 640, h: 360,
       platforms: [

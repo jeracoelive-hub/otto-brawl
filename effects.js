@@ -2,7 +2,7 @@
 const S=G.Settings,F=G.Fighter,ids=['joey','nick','landon','logan'],colors=[0xffae2a,0xff3047,0xfc50ed,0x23ecff],alt=[0xffedac,0xffb44e,0x4ecfff,0x3490ff]
 const clamp=t=>Math.max(0,Math.min(1,t)), pi=Math.PI
 function point(f,n){
- const p=(f.id==='joey'&&({38:[14,-17],13:[14,-17],17:[13,-17],28:[13,-17],14:[6,-26],15:[10,-2],29:[10,-2],32:[10,-2],31:[11,-16],30:[14,-17]})[n])||G.ANCHORS[f.id][n].tip
+ const p=G.ANCHORS[f.id][n].tip
  return {x:Math.round(f.x)+f.dir*p[0],y:Math.round(f.y)+p[1]}
 }
 class StageFX{
@@ -33,6 +33,7 @@ class StageFX{
   const shots=new Map()
   for(let f of fs){
    const row=ids.indexOf(f.id),frame=F.frameOf(f),h=this.history[f.slot],last=h[0],m=f.d.moves[f.move]
+   if(f.move==="ultimate"&&(!last||last.move!==f.move||last.t>f.t))G.cinematic(f,row)
    if(last&&(last.move!==f.move||last.dir!==f.dir||last.state!==f.state||f.t<last.t||Math.abs(last.x-f.x)>18))h.length=0
    h.unshift({frame,move:f.move,t:f.t,state:f.state,x:f.x,y:f.y,dir:f.dir,tip:point(f,frame)})
    if(h.length>10)h.pop()
@@ -215,6 +216,7 @@ class StageFX{
    for(let [name,[dx,dy]] of Object.entries(G.ANCHORS[f.id][frame]))g.fillStyle(name==='tip'?0xffe900:0x7cffbe).fillCircle(x+dx*d,y+dy,name==='tip'?1.4:.65)
   }
   if(!m)return
+  G.powerFX(this,f,row,p,c)
   if(t<m.wind&&['special','skill','ultimate','lift'].includes(f.move)){
    let u=t/m.wind,w=5+u*(ult?15:7)
    this.stamp(row,3,p.x,p.y,w,w,.9,phase*.4)
