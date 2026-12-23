@@ -9,7 +9,7 @@ const read=f=>fs.readFileSync(f,'utf8')
 const source=name=>read(name+'.js').replace(/\/\*@([a-z]+)\*\//g,(_,n)=>read(n+'.js'))
 const assets=JSON.parse(scripts[2].split('window.ASSETS=')[1].split(';window.')[0])
 assets.wallArt=scripts[13].match(/'wallArt','([^']+)'/)[1]
-const costumes={night:'roster',nick:'nick',wallArt:'nick-wall'}
+const costumes={modes:'modes',night:'roster',nick:'nick',wallArt:'nick-wall'}
 for(const id of ['joey','logan','landon']){
  costumes[id]=id
  costumes[id+'Wall']=id+'-wall'
@@ -17,7 +17,8 @@ for(const id of ['joey','logan','landon']){
 for(const [id,file] of Object.entries(costumes)){
  assets[id]='data:image/webp;base64,'+fs.readFileSync(file+'.webp').toString('base64')
 }
-const bank=scripts[8].match(/bank=(.*),clips=/)[1]
+const stock=JSON.parse(scripts[8].match(/bank=(.*),clips=/)[1])
+const bank=JSON.stringify(stock)
 const score=scripts[8].match(/const library=(.*)/)[1]
 fs.mkdirSync('web',{recursive:true})
 function resource(bytes,ext){
@@ -36,7 +37,11 @@ function build(web){
  out[5]+='\n;'+source('timeline')+';'+source('prediction')
  out[6]=source('ai');out[12]=source('effects')
  out[7]=source('input')
- out[8]='window.SOUND_BANK='+(web?'null':bank)+';window.AUDIO_URL='+JSON.stringify(web?resource(bank,'json'):null)+';window.SCORE='+score+';'+source('audio')
+ const sound=name=>{
+   const bytes=fs.readFileSync(name+'.ogg')
+   return web?resource(bytes,'ogg'):'data:audio/ogg;base64,'+bytes.toString('base64')
+ }
+ out[8]='window.CALLS='+JSON.stringify(sound('calls'))+';window.DISTRICT='+JSON.stringify(sound('district'))+';window.SOUND_BANK='+(web?'null':bank)+';window.AUDIO_URL='+JSON.stringify(web?resource(bank,'json'):null)+';window.SCORE='+score+';'+source('audio')
  out[10]=source('metrics')+';'+source('drills')+';'+source('lab')+';'+source('menus')
  out[11]=source('stage')
  out[13]=source('fight')

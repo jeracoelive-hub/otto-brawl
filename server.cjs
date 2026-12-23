@@ -9,10 +9,10 @@ const get=db.prepare('SELECT rating,games FROM profiles WHERE token=?')
 const update=db.prepare('UPDATE profiles SET rating=rating+?,games=games+1 WHERE token=?')
 require('./timeline.js')
 const httpd=http.createServer((req,res)=>{
- if(/^\/assets\/[a-f0-9]{24}\.(jpeg|png|webp|json)$/.test(req.url)){
+ if(/^\/assets\/[a-f0-9]{24}\.(jpeg|png|webp|json|ogg)$/.test(req.url)){
   const file='web/'+req.url.slice(8),type=file.split('.').pop()
   if(!fs.existsSync(file)){res.writeHead(404);return res.end()}
-  res.writeHead(200,{'Cache-Control':'public,max-age=31536000,immutable','Content-Type':type==='json'?'application/json':'image/'+type})
+  res.writeHead(200,{'Cache-Control':'public,max-age=31536000,immutable','Content-Type':type==='ogg'?'audio/ogg':type==='json'?'application/json':'image/'+type})
   return fs.createReadStream(file).pipe(res)
  }
  if(req.url==='/health')return res.end('ok')

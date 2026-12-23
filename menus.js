@@ -1,17 +1,17 @@
 (function(G){
 const C=CFG,ids=Object.keys(C.fighters),root=document.querySelector('#ui'),A=Audio8,I=Input
 const S=G.Settings={mode:'pvp',level:'normal',quality:2,ambient:true,dim:false,reduce:matchMedia('(prefers-reduced-motion: reduce)').matches,shake:1,blood:false,ids:['joey','nick'],master:80,combat:90,menu:75,wind:35,voices:75,movement:65,riff:85,music:90,vocals:65,announcer:95,contrast:false,particles:true,lights:true}
-const groups=[['level','CPU difficulty',['easy','normal','hard']],['quality','Effects',[0,1,2],['Low','Medium','High']],['shake','Screen shake',[0,.35,1],['Off','Low','Normal']],['reduce','Motion',[false,true],['Full','Reduced']],['dim','Flashes',[false,true],['Full','Reduced']],['contrast','High contrast'],['ambient','City motion'],['particles','Stage particles'],['lights','Stage lighting'],['blood','Blood'],...['master','combat','menu','wind','voices','movement','riff','music','vocals','announcer'].map((k,i)=>[k,['Master volume','Combat sounds','Interface sounds','City ambience','Fighter voices','Movement sounds','Landon 808s','Music','Vocal hooks','Announcer'][i],Array.from({length:21},(_,i)=>5*i)])]
+const groups=[['level','CPU difficulty',['easy','normal','hard']],['quality','Effects',[0,1,2],['Low','Medium','High']],['shake','Screen shake',[0,.35,1],['Off','Low','Normal']],['reduce','Motion',[false,true],['Full','Reduced']],['dim','Flashes',[false,true],['Full','Reduced']],['contrast','High contrast'],['ambient','City motion'],['particles','Stage particles'],['lights','Stage lighting'],['blood','Blood'],...['master','combat','menu','wind','voices','movement','riff','music','vocals','announcer'].map((k,i)=>[k,['Master volume','Combat sounds','Interface sounds','City ambience','Fighter voices','Movement sounds','Character Music Effects','Music','Vocal hooks','Announcer'][i],Array.from({length:21},(_,i)=>5*i)])]
 const prefs='otto.midnight.v1'
 try{let data=JSON.parse(localStorage.getItem(prefs)||'{}');for(let [k,,v=[false,true]] of groups)if(v.includes(data[k]))S[k]=data[k]}catch{}
-const ui=()=>{if(root){root.classList.toggle('reduce',S.reduce);root.classList.toggle('contrast',S.contrast)}}
+const ui=()=>{if(root){root.classList.toggle('reduce',S.reduce);root.classList.toggle('contrast',S.contrast);root.classList.toggle('noParticles',!S.particles)}}
 function save(){ui();A.refresh();try{localStorage.setItem(prefs,JSON.stringify(Object.fromEntries(groups.map(([k])=>[k,S[k]]))))}catch{}}
 const data=id=>C.fighters[id],name=id=>id.toUpperCase(),titles=ids.map(k=>data(k).title)
 const style=id=>'--pos:'+(ids.indexOf(id)>1?'100%':'0%')+' '+(ids.indexOf(id)%2?'100%':'0%')+';--c:#'+data(id).color.toString(16).padStart(6,'0')
 const $=sel=>root.querySelector(sel),all=sel=>[...root.querySelectorAll(sel)]
 function setup(){
  if(!root)return
- for(let k of ['night','city','brand'])root.style.setProperty('--'+k,'url("'+ASSETS[k==='brand'?'logo':k]+'")')
+ for(let k of ['night','city','brand','modes'])root.style.setProperty('--'+k,'url("'+ASSETS[k==='brand'?'logo':k]+'")')
  function resize(){root.style.transform='translate(-50%,-50%) scale('+Math.min(innerWidth/1280,innerHeight/720)+')'}
  
  function expand(){
@@ -75,7 +75,7 @@ function settings(host,back,where=root){
  return new List($('.options'),groups.map(([k,n,v=[false,true],labels=['Off','On']])=>[()=>n+'<span>‹ '+(v.length===21?S[k]+'%':labels.length===v.length?labels[v.indexOf(S[k])]:String(S[k]))+' ›</span>',dir=>{S[k]=v[(v.indexOf(S[k])+dir+v.length)%v.length];save()}]),back)
 }
 /*@editor*/
-const modes=['casual','ranked','custom'], colors=['#59eaff','#ffcd46','#f17aff']
+const modes=['casual','ranked','custom'], colors=['#59eaff','#ffcd46','#ff609c']
 const intel={
  joey:'Bait the landing. A missed grab leaves you exposed.',
  nick:'Confirm the first jab. A reckless dash is easy to punish.',
@@ -140,7 +140,7 @@ function connect(){
   const f=N.menu.scene.get('Fight')
   N.frames=[];N.tick=m.tick;N.prev=null;N.note='';N.ticket=m.ticket||N.ticket
   N.rejoining=false;clearTimeout(N.disconnectTimer)
-  f.M=Timeline.restore(m.state);f.projection=null;f.awaitSync=false;f.tape=new Timeline.Tape();f.camera.update(f.M.fighters,true)
+  f.M=Timeline.restore(m.state);f.resetProjection();f.awaitSync=false;f.tape=new Timeline.Tape();f.camera.update(f.M.fighters,true)
   I.bindings.flush();return
  }
  if(m.type==='exit')exit(m.reason+(m.w>=0?(N.slot===m.w?' • You win':' • You lose'):'')+(m.change?' • '+(m.change>0?'+':'')+m.change+' rating':''))
@@ -235,14 +235,14 @@ function hub(menu,screen){
  const row=html=>'<div class="strip">'+html+'</div>'
  let html
  if(home){
- html=row(modes.map((k,i)=>'<button class="mode" data-go="'+k+'" style="--accent:'+colors[i]+';--x:'+i*50+'%"><span class="copy"><span class="tag">'+['01　/　UNRATED','02　/　COMPETITIVE','03　/　PRIVATE'][i]+'</span><b>'+k+'</b><span class="sub">'+['Quick 1v1 matches',N.online?division(N.rating)+' · '+N.rating+' Elo':'Climb the ladder',N.online?'Create or join a room':'Set your own rules'][i]+'</span></span><i>›</i></button>').join(''))+
+ html=row(modes.map((k,i)=>'<button class="mode" data-go="'+k+'" style="--accent:'+colors[i]+';--x:'+i*50+'%"><span class="embers"></span><span class="copy"><span class="tag">'+['01　/　UNRATED','02　/　COMPETITIVE','03　/　PRIVATE'][i]+'</span><b>'+k+'</b><span class="sub">'+['Quick 1v1 matches',N.online?division(N.rating)+' · '+N.rating+' Elo':'Climb the ladder',N.online?'Create or join a room':'Set your own rules'][i]+'</span></span><i>›</i></button>').join(''))+
  '<div class="strip rail">'+local('pvp','Local versus')+local('cpu','Vs computer')+local('train','Training')+'</div>'
  }else if(wait){
  html='<div class="wait"><div class="portrait" style="'+style(N.pick)+'"></div><p class="tag">'+(N.code?'SHARE ROOM CODE':'SEARCHING FOR A RIVAL')+'</p><h1>'+(N.code||'00:00')+'</h1><p>'+name(N.pick)+'　 /　 '+(N.code?'WAITING FOR PLAYER 2':'1V1')+'</p><div style="display:flex;justify-content:center;gap:18px">'+(N.code?'<button class="quick" data-go="copy">Copy invite</button>':'')+'<button class="quick" data-go="back">Cancel</button></div></div>'
  }else{
  const custom=index===2,rank=index===1
  const desc=['Unrated 1v1. First to three wins.','First to three wins. Leaving a live match counts as a loss.',N.invite?'Invite • '+stageName(N.invite.arena)+' • First to '+N.invite.wins+'. Pick a fighter and join.':'Set the arena and wins, or enter a room code.'][index]
- html='<div class="detail"><div class="lineup">'+ids.map(k=>'<button class="fighter" style="'+style(k)+'" data-go="'+k+'"><div class="portrait"></div><span>'+k+'</span></button>').join('')+'</div><div class="info"><div class="tag" id="subtitle"></div><h1 id="chosen"></h1><p class="intel"></p><p>'+desc+'</p>'+
+ html='<div class="detail"><div class="lineup">'+ids.map(k=>'<button class="fighter" style="'+style(k)+'" data-go="'+k+'"><div class="portrait"></div><span>'+k+'</span></button>').join('')+'</div><div class="info"><div class="tag" id="subtitle"></div><h1 id="chosen"></h1><p class="intel"></p><div class="loadout"></div><p>'+desc+'</p>'+
  (custom?row(act('wins','First to '+N.wins)+act('arena',stageName(N.arena))):'')+
  (N.online?(custom?row(act('host','Create room',true)+act('pvp','Local versus'))+row('<input aria-label="Room code" maxlength="6" placeholder="Code" autocomplete="off" spellcheck="false">'+act('join','Join room')):row(act('find',rank?(N.name?'Find ranked match':'Sign in to rank'):'Find casual match',true))):'<p>Open the game through the OTTO BRAWL server for '+(custom?'private rooms.':rank?'ranked matchmaking.':'online matchmaking.')+'</p>')+
  (!custom?row(act('cpu',rank?'Practice vs CPU':'Vs computer')+act('pvp','Local versus')):'')+'</div></div>'
@@ -252,7 +252,7 @@ function hub(menu,screen){
  $('.msg').textContent=N.msg||(home?'MIDNIGHT DISTRICT    /    '+(I.connected(0)?'GAMEPAD':'KEYBOARD')+'    •    Training → F9 lessons   /   Custom → Last Train':'');N.msg=''
  const back=()=>{if(wait)N.cancel();else{N.invite=null;menu.show('title')}}
  function pick(k){
- N.pick=k;$('.intel').textContent=intel[k];$('#chosen').textContent=k;$('#subtitle').textContent=titles[ids.indexOf(k)].toUpperCase()+(index===1&&N.online?'　 /　 '+N.rating+' ELO':'')
+ N.pick=k;$('.intel').textContent=data(k).blurb;$('.loadout').innerHTML=['special','ultimate'].map(n=>'<span>'+data(k).moves[n].title+'</span>').join('');$('#chosen').textContent=k;$('#subtitle').textContent=titles[ids.indexOf(k)].toUpperCase()+(index===1&&N.online?'　 /　 '+N.rating+' ELO':'')
  for(const b of all('.fighter'))b.classList.toggle('picked',b.dataset.go===k)
  }
  if(!home&&!wait)pick(N.pick)
@@ -350,8 +350,8 @@ class Menu extends Phaser.Scene{
  card(p){
   const el=this.cards[p],id=this.picks[p],i=ids.indexOf(id),cpu=p&&S.mode==='cpu',dummy=p&&S.mode==='train'
   const player=cpu?'CPU':dummy?'DUMMY':'P'+(p+1),keys=S.mode==='pvp'?(I.connected(p)?I.padOptions.faces[I.padOptions.profiles[p].labels][0]:I.bindings.label(I.MAP[p].light[0])):I.connected(0)?I.padOptions.faces[I.padOptions.profiles[0].labels][0]:'ENTER'
-  delete el.dataset.peek;el.style.cssText=style(id)
-  el.innerHTML='<div class="poster portrait '+((i>=2)!==!!p?'mirror':'')+'"></div><div class="edge"></div><div class="fighterText"><div class="identity">'+player+'　 /　 '+titles[i].toUpperCase()+'</div><h2>'+id+'</h2><div class="role">'+['Gravity bruiser','Momentum striker','Rhythm brawler','Tactical engineer'][i]+'</div><button class="ready">'+(this.locks[p]?'✓　READY':keys+'　 /　 LOCK IN')+'</button></div><div class="matchup"></div><canvas width="256" height="160"></canvas>'
+  delete el.dataset.peek;el.classList.toggle('locked',this.locks[p]);el.style.cssText=style(id)
+  el.innerHTML='<div class="poster portrait '+((i>=2)!==!!p?'mirror':'')+'"></div><div class="edge"></div><span class="embers" style="--accent:var(--c)"></span><div class="fighterText"><div class="identity">'+player+'　 /　 '+titles[i].toUpperCase()+'</div><h2>'+id+'</h2><div class="role">'+['Gravity bruiser','Momentum striker','Rhythm brawler','Tactical engineer'][i]+'</div><button class="ready">'+(this.locks[p]?'✓　READY':keys+'　 /　 LOCK IN')+'</button></div><div class="matchup"></div><canvas width="256" height="160"></canvas>'
   this.coaching(el,id,p);el.querySelector('.ready').onclick=()=>this.lock(p)
   const focus=this.locks[this.focus]?1-this.focus:this.focus
   this.focus=focus
@@ -382,7 +382,7 @@ class Menu extends Phaser.Scene{
  if(this.screen==='select'){
  if(S.mode==='train'&&m.stage)$('.stageSwitch').click()
  this.cards.forEach((el,p)=>{
- let id=el.dataset.peek||this.picks[p],ctx=el.querySelector('canvas').getContext('2d'),arr=this.locks[p]?CLIPS[id].victory||CLIPS[id].idle:CLIPS[id].idle,n=arr[Math.floor(t/116)%arr.length]
+ let id=el.dataset.peek||this.picks[p],ctx=el.querySelector('canvas').getContext('2d'),arr=this.locks[p]?CLIPS[id].win||CLIPS[id].idle:CLIPS[id].idle,n=arr[Math.floor(t/116)%arr.length]
  if(ctx.last===id+n)return;ctx.last=id+n;ctx.setTransform(p?-1:1,0,0,1,p?256:0,0);ctx.clearRect(0,0,256,160);ctx.drawImage(this.textures.get(id).getSourceImage(),n%8*256,Math.floor(n/8)*160,256,160,0,0,256,160)})
  if(m.back){A.play('ui');this.show('title')}
  else if(S.mode!=='pvp'){
@@ -414,7 +414,7 @@ class Hud extends Phaser.Scene{
  draw(M){
  if(this.pauseList)return
  const fight=this.scene.get('Fight')
- $('#netnote').textContent=S.mode==='online'?N.note||(fight.networkDebug?[(N.ping||0)+'ms','jitter '+(N.jitter||0),'queue '+N.frames.length,'ack '+N.ack,'sync errors '+N.mismatches,'corrections '+(fight.projection?.corrections||0),'max depth '+(fight.projection?.maxDepth||0)].join('  /  '):''):''
+ $('#netnote').textContent=S.mode==='online'?N.note||(fight.networkDebug?[(N.ping||0)+'ms','jitter '+(N.jitter||0),'queue '+N.frames.length,'ack '+N.ack,'sync errors '+N.mismatches,'corrections '+(fight.projection?.corrections||0),'max depth '+(fight.projection?.maxDepth||0)].join('  /  '):N.ping!=null?N.ping+' ms  ·  ±'+(N.jitter||0)+' ms':''):''
  if(S.mode==='train'){set($('#labline'),fight.labStatus());set($('#labhelp'),Drills.coach(fight));Drills.draw(fight)}
  const pips=$('#pips').children
  M.fighters.forEach((f,i)=>{const text=(f.ground?'':(f.jumps?'◆ Jump':'◇ Jump')+'   '+(f.riseUsed?'◇ Rise':'◆ Rise'));set(pips[i],text)})

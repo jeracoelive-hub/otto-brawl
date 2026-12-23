@@ -114,3 +114,30 @@
 #ui #keyStudio #keyPicker button.assigned{border-color:#ae94ec;background:#383154}
 #ui #keyStudio #keyPicker button.current{color:#16102a;background:#ffd45a}
 #ui #keyStudio #keyPicker button:hover{color:#0b0821;background:var(--tone)}
+
+/* The three illustrations share a single texture, cropped at panel boundaries. */
+#ui .hub .mode{isolation:isolate;overflow:hidden;transition:transform .23s,box-shadow .23s}
+#ui .hub .mode:before,#ui .hub .mode.hot:before{inset:2px;background:linear-gradient(180deg,#05051700 26%,#05051822 44%,#060613ed 77%,#060613 100%),var(--modes) var(--x) top / 300% 90% no-repeat,#060613;transition:filter .3s}
+#ui .hub .mode:not(.hot):before{filter:saturate(.84) brightness(.87)}
+#ui .hub .mode .copy{bottom:31px}
+#ui .hub .mode .tag{padding:5px 9px;background:#080818e0;border-left:3px solid var(--accent)}
+#ui .hub .mode.hot{box-shadow:0 10px 32px #02011899,0 0 24px color-mix(in srgb,var(--accent) 28%,transparent)}
+#ui .hub .mode b{margin:16px 0 8px;font-size:58px;letter-spacing:-2px}
+#ui .embers{position:absolute;inset:0;overflow:hidden;pointer-events:none;color:var(--accent,var(--c))}
+#ui .embers:before,#ui .embers:after{content:"";position:absolute;left:0;top:45%;width:3px;height:5px;transform:rotate(24deg);background:currentColor;box-shadow:21px 90px,56px -45px,73px 103px,97px 26px,130px 82px,155px -28px,177px 75px,190px -31px,217px 42px,272px 102px,307px 33px,345px -52px,369px 59px;animation:coal 4.4s linear infinite}
+#ui .embers:after{animation-delay:-2s;animation-duration:3.3s;width:2px;height:3px}
+@keyframes coal{0%{transform:translate(-20px,120px) rotate(10deg);opacity:0}25%{opacity:.92}100%{transform:translate(18px,-210px) rotate(-10deg);opacity:0}}
+#ui .hub .fighter{overflow:hidden}
+#ui .hub .fighter.picked .portrait{animation:focusArt 5s ease-in-out infinite alternate}
+#ui .duel .poster{animation:enter .22s ease-out,focusArt 6s ease-in-out infinite alternate}
+@keyframes focusArt{from{scale:1}to{scale:1.045}}
+#ui .duel.locked .poster{animation:seal .32s ease-out}
+@keyframes seal{from{scale:1.1;filter:brightness(1.32)}to{scale:1;filter:none}}
+#ui .hub .info{background:linear-gradient(110deg,#080918fc,#111027ed);border-top:3px solid var(--accent)}
+#ui .hub .info .intel{font-size:17px;color:#fff;line-height:1.3}
+#ui .hub .info h1{font-size:56px}
+#ui .hub .info .loadout{display:flex;gap:12px;font:900 14px/1.4 Arial;text-transform:uppercase;color:var(--accent);letter-spacing:.6px}
+#ui .hub .info .loadout span{padding:5px 9px;background:#ffffff0c}
+#ui.reduce .embers,#ui.noParticles .embers{display:none}
+#ui.reduce .hub .fighter.picked .portrait,#ui.reduce .duel .poster{animation:none}
+@media(prefers-reduced-motion:reduce){#ui .embers{display:none}#ui .duel .poster,#ui .hub .fighter.picked .portrait{animation:none!important}}

@@ -41,11 +41,41 @@
    sample(k,t+delay*unit,p,v*level,l*unit,pan,ch===1?'vocals':'music')
   }
  }
+ let backing=null,loop=null
+ const calls='title choose joey nick landon logan ready r1 r2 r3 r4 r5 fight out ko perfect time w1 w2 win loss broken parry streak wow counter'.split(' ')
+ const samples=[35027,32368,34494,29011,31545,29079,35615,31186,30005,30366,31093,30283,27574,28637,29585,31402,31868,30414,31575,32602,32124,31444,29293,30753,28197,34926]
+ function loadSound(url,ready){
+  fetch(url).then(r=>r.arrayBuffer()).then(data=>ctx.decodeAudioData(data)).then(ready).catch(()=>console.warn('Using fallback audio'))
+ }
+ function installCalls(src){
+  let pos=0
+  calls.forEach((k,i)=>{
+   const start=Math.round(pos*src.sampleRate/24000)
+   pos+=samples[i]
+   const size=Math.round(pos*src.sampleRate/24000)-start
+   const dst=ctx.createBuffer(1,size,src.sampleRate)
+   dst.copyToChannel(src.getChannelData(0).subarray(start,start+size),0)
+   clips['say'+k]=dst
+  })
+ }
+ function stopLoop(){
+  if(!loop)return
+  const {node,g}=loop,t=ctx.currentTime
+  g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0,t,.018);node.stop(t+.1);loop=null
+ }
+ function startLoop(){
+  const node=ctx.createBufferSource(),g=ctx.createGain()
+  node.buffer=backing;node.loop=true;g.gain.value=.48
+  node.connect(g).connect(buses.music)
+  node.onended=()=>{node.disconnect();g.disconnect()}
+  node.start();loop={node,g};bpm=120
+ }
  function pump(){
+  if(loop)return
   if(!ctx||!track||paused||document.hidden||ctx.state!=='running')return
   const t=ctx.currentTime
   if(next<t-.02)next=t+.012
-  while(next<t+.115){
+  while(next<t+.18){
    beat(step++,Math.max(next,t+.002))
    next+=15/bpm
   }
@@ -53,12 +83,12 @@
  A.song=k=>{
   if(!ctx||track===k)return
   for(const note of playing)fade(note,ctx.currentTime)
-  track=k;activeTrack=k;limit=false;energy=playTicks=step=0;paused=false;accentUntil=vacuum=0
-  bpm=library[k]?.bpm||150;next=ctx.currentTime+.010;mix();pump()
+  stopLoop();track=k;activeTrack=k;limit=false;energy=playTicks=step=0;paused=false;accentUntil=vacuum=0
+  bpm=library[k]?.bpm||150;next=ctx.currentTime+.010;mix();if(backing&&['battle','final'].includes(k))startLoop();else pump()
  }
  A.tempo=()=>bpm
  function accelerate(m){
-  if(!['battle','final'].includes(track)||paused)return
+  if(loop||!['battle','final'].includes(track)||paused)return
   playTicks++
   const risk=Math.max(...m.fighters.map(f=>f.damage))
   const elapsed=Math.max(playTicks/60,99-m.clock/60)
@@ -88,7 +118,7 @@
   }
   priority=p
   const src=nowSpeaking=ctx.createBufferSource(),v=ctx.createGain()
-  src.buffer=clips['say'+k];v.gain.value=1.12;src.playbackRate.value=.972+Math.random()*.034
+  src.buffer=clips['say'+k];v.gain.value=1.12;src.playbackRate.value=.99
   src.connect(v).connect(buses.announcer)
   src.onended=()=>{if(nowSpeaking!==src)return;nowSpeaking=null;mix();if(queue.length)A.say(...queue.shift())}
   mix();src.start()
@@ -161,6 +191,7 @@
    const b=buses[k]=ctx.createGain();b.connect(master)
   }
   refresh()
+  loadSound(G.CALLS,installCalls);loadSound(G.DISTRICT,data=>{backing=data})
   if(G.AUDIO_URL){
    const fetchAudio=()=>fetch(G.AUDIO_URL).then(r=>r.json()).then(samples=>{Object.assign(bank,samples);decode()}).catch(()=>{addEventListener('pointerdown',fetchAudio,{once:true})})
    fetchAudio()
@@ -168,6 +199,7 @@
  }
  function decode(){
   for(let [k,v] of Object.entries(bank)){
+   if(k.startsWith('say')&&clips[k])continue
    const bytes=atob(v),buf=clips[k]=ctx.createBuffer(1,bytes.length/2,24000),d=buf.getChannelData(0)
    for(let i=0;i<d.length;i++)d[i]=((bytes.charCodeAt(i*2)|bytes.charCodeAt(i*2+1)<<8)<<16>>16)/32768
    delete bank[k]

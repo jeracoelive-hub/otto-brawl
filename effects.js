@@ -2,7 +2,7 @@
 const S=G.Settings,F=G.Fighter,ids=['joey','nick','landon','logan'],colors=[0xffae2a,0xff3047,0xfc50ed,0x23ecff],alt=[0xffedac,0xffb44e,0x4ecfff,0x3490ff]
 const clamp=t=>Math.max(0,Math.min(1,t)), pi=Math.PI
 function point(f,n){
- const p=G.ANCHORS[f.id][n].tip
+ const p=(f.id==='joey'&&({38:[14,-17],13:[14,-17],17:[13,-17],28:[13,-17],14:[6,-26],15:[10,-2],29:[10,-2],32:[10,-2],31:[11,-16],30:[14,-17]})[n])||G.ANCHORS[f.id][n].tip
  return {x:Math.round(f.x)+f.dir*p[0],y:Math.round(f.y)+p[1]}
 }
 class StageFX{
@@ -113,6 +113,23 @@ class StageFX{
       const u=(now+j*13)%51/51
       sky.fillStyle(j%2?c:0xffdf86,1-u).fillRect(x+Math.cos(j*5+u)*radius,y-2-u*(glow?38:15),1.6,1.6)
      }
+    }
+    if((f.power||ult||f.state==='idle')&&!S.reduce){
+     const intensity=f.power||ult?1:.55
+     for(let ring=0;ring<2;ring++){
+      let last
+      for(let i=0;i<=18;i++){
+       const a=i*.19+now*.09+ring*3.14
+       const px=x+Math.cos(a)*(12+4*intensity),py=y-6-ring*10+Math.sin(a)*2-i*.29
+       if(last)(Math.sin(a)>0?g:sky).lineStyle(.35+i*.036,i>14?0xfff6cb:c,intensity*i/19).lineBetween(...last,px,py)
+       last=[px,py]
+      }
+     }
+    }
+    if(f.power>270&&!S.reduce){
+      const age=300-f.power
+      sky.lineStyle(1.8,c,1-age/30).strokeCircle(x,y-13,10+1.6*age)
+      sky.fillStyle(0xffb632,.16*(1-age/30)).fillRect(x-12,y-125,24,125)
     }
     if(m?.pull&&t<m.wind){
      const u=1-t/m.wind

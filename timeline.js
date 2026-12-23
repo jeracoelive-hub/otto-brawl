@@ -1,5 +1,5 @@
 ;(function(G){
-const VERSION='ascension.1'
+const VERSION='ascension.2'
 const simple=inputs=>inputs.map(row=>Object.fromEntries(Object.entries(row||{}).filter(([,v])=>v===true)))
 function snapshot(m){
  return JSON.stringify(m,(k,v)=>{

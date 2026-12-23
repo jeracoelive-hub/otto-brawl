@@ -87,7 +87,7 @@ function emit(f,m,foe){
     const s=f.x<p.x+p.w/2?1:-1,lip=s===1?p.x:p.x+p.w,dist=(lip-f.x)*s
     if(dist<0||dist> (mx===s?12:6)||(!old&&f.vy<-.5))continue
     if(!old&&mx!==s)continue
-    if(mx===-s&&!f.jumpBuf&&!f.climb)continue
+    if(mx===-s&&!f.jumpBuf&&!f.climb){f.wallCd=9;continue}
     f.wall=s;f.dir=s;f.x=lip-5*s;f.vx=0;f.coyote=0;f.grip--
     if(!old){events.push({type:'grip',f});f.wallTime=0}
     f.wallTime++
@@ -241,7 +241,7 @@ function emit(f,m,foe){
     if (f.state === 'air' && f.vy > 0 && !inp.down) for (const p of f.platforms) {
       if (!p.solid || f.y <= p.y || f.y > p.y + P.ledge.below) continue;
       const left = f.x <= p.x && p.x - f.x < P.ledge.side, right = f.x >= p.x + p.w && f.x - p.x - p.w < P.ledge.side;
-      if (left || right) { f.x = left ? p.x + 6 : p.x + p.w - 6; f.y = p.y; f.vy = 0; f.vx = 0; events.push({ type: 'land', f }); break; }
+      if (!f.wallCd && ((left && inp.right && !inp.left) || (right && inp.left && !inp.right))) { f.x = left ? p.x + 6 : p.x + p.w - 6; f.y = p.y; f.vy = 0; f.vx = 0; events.push({ type: 'land', f }); break; }
     }
     const px = f.x, py = f.y, was = f.ground, fell = f.vy;
     f.x += f.vx; f.y += f.vy; f.ground = false;
@@ -299,7 +299,7 @@ function emit(f,m,foe){
   return loop('block',9)
  }
  if(f.state==='idle'&&f.release)return get('guardRelease',(6-f.release)/1.5)
- if(f.state==='run')return Math.abs(f.vx)<1.5?loop('walk',5):loop('run',({joey:5,nick:2,landon:4,logan:3})[f.id])
+ if(f.state==='run')return Math.abs(f.vx)<1.5?loop('walk',f.id==='joey'?4:5):loop('run',({joey:3,nick:2,landon:4,logan:3})[f.id])
  if(f.state==='idle')return f.land?get(f.soft?'soft':'land',(6-f.land)/2):f.crouch?get('crouch',f.t/3):loop('idle',({joey:10,nick:4,landon:5,logan:8})[f.id])
  return get(f.state==='hit'?'hurt':f.state,f.t/(f.state==='dead'?6:2))
  }

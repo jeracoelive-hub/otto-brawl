@@ -75,7 +75,7 @@
     create() {
       G.Bench?.start();this.M = G.Match.create(S.ids.slice(),S.target||C.rules.roundsToWin,S.arena); this.acc = 0; this.paused = false; this.debug = false; this.tickNo = 0; this.manual = false;
       this.networkDebug=new URLSearchParams(location.search).has('netstats')
-      this.projection=S.mode==='online'&&Arena.custom&&new URLSearchParams(location.search).get('predict')==='1'?new Prediction(Arena.slot):null
+      this.resetProjection()
       this.ahead=0;this.awaitSync=false;this.pendingEdges={}
       this.tape=new Timeline.Tape();this.clip=null;this.take=S.practice;S.practice=null
       this.route=false;this.tech=false;this.lesson=null;this.showMoves=false;this.guardAfter=false;this.advance=false
@@ -264,6 +264,10 @@
       ]); } else { this.particlesPaused(false); hud.closeMenu(); }
     }
     particlesPaused(v) { [this.sparks, this.gore, this.dust, this.blockFx].forEach(p => v ? p.pause() : p.resume()); }
+    resetProjection(){
+      this.projection=S.mode==='online'&&new URLSearchParams(location.search).get('predict')!=='0'?new Prediction(Arena.slot,8):null
+      this.ahead=0;this.pendingEdges={}
+    }
     update(time, delta) {
       if(G.LAB){G.LAB.update(this,delta);return}
       const hud = this.scene.get('Hud'); if (!hud.g) return;
@@ -290,12 +294,14 @@
         if(frame.check&&frame.check!==Timeline.checksum(this.M)){n.mismatches++;resync();break}
         this.projection?.confirm(frame,this.M)
        }
+       if(this.projection&&this.M.phase!=='fight'){this.projection.pending=[];this.projection.view=null;this.pendingEdges={};this.ahead=0}
        if(this.projection&&this.M.phase==='fight'){
          for(const [k,v] of Object.entries(keys))if(v&&k.endsWith('P'))this.pendingEdges[k]=true
-         this.ahead+=delta
+         this.ahead=Math.min(this.ahead+delta,STEP*3)
          while(this.ahead>=STEP){
           this.ahead-=STEP
-          if(!this.projection.predict(this.M,{...keys,...this.pendingEdges})){resync();break}
+          if(this.projection.pending.length>=this.projection.limit){this.ahead=0;this.pendingEdges={};break}
+          this.projection.predict(this.M,{...keys,...this.pendingEdges},n.seq)
           this.pendingEdges={}
           for(const k in keys)if(k.endsWith('P'))delete keys[k]
          }
@@ -319,6 +325,7 @@
       const view=this.projection?.view
       const display=view?.phase==='fight'&&this.M.phase==='fight'?view:this.M
       display.fighters.forEach((f, p) => {
+        if(display!==this.M&&p!==Arena.slot)f=this.M.fighters[p]
         const v = this.views[p], d = f.d, frame = F.frameOf(f), flip = f.dir < 0;
         const ox = d.anchor[0] / d.frame[0], oy = d.anchor[1] / d.frame[1];
         const x = Math.round(f.x), y = Math.round(f.y) + (d.lift[frame] || 0) + ((d.drop || {})[frame] || 0);
