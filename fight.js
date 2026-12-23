@@ -4,6 +4,7 @@
   const C = G.CFG, S = G.Settings, F = G.Fighter, STEP = 1000 / 60;
 
   function queue(){
+      this.load.spritesheet('powers',G.ASSETS.powers,{frameWidth:128,frameHeight:128})
       for(let k of ['deck','walkway','cutins'])this.load.image(k,G.ASSETS[k])
       for(const key of ['joeyWall','loganWall','landonWall'])this.load.spritesheet(key,G.ASSETS[key],{frameWidth:256,frameHeight:160})
       this.load.spritesheet('wallArt',G.ASSETS.wallArt,{frameWidth:256,frameHeight:160});this.load.spritesheet('effects',G.ASSETS.effects,{frameWidth:192,frameHeight:192});const size = {}; Object.values(C.fighters).forEach(d => [d.sheet, d.fx, d.clean].forEach(k => { if (k) size[k] = d.frame; }));

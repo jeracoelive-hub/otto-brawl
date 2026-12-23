@@ -22,7 +22,7 @@ class StageFX{
   const sprite=this.pool[this.used++]
   if(row===0)sprite.setTintFill(kind===3?0xffedaf:0xffae2a)
   else sprite.clearTint()
-  sprite.setVisible(true).setFrame(row*4+kind).setPosition(x,y).setDisplaySize(w,h).setAlpha(clamp(opacity)*(S.dim?.65:1)).setRotation(angle).setFlipX(dir<0).setDepth(z)
+  sprite.setVisible(true).setTexture('effects',row*4+kind).setPosition(x,y).setDisplaySize(w,h).setAlpha(clamp(opacity)*(S.dim?.65:1)).setRotation(angle).setFlipX(dir<0).setDepth(z)
  }
  step(events,freeze){
   const fs=this.s.M.fighters
@@ -177,6 +177,7 @@ class StageFX{
     let a=h[h.length-1];g.lineStyle(1.1,c,.55).lineBetween(x,y-13,a.x,a.y-13)
   }
   if(f.shield){
+   G.shieldArt(this,f)
    this.stamp(3,3,x,y-13,39,39,.9,phase*.08,1,7)
    for(let i=-2;i<=2;i++){
     let X=x+d*(15-i*i),Y=y-13+i*5
@@ -185,6 +186,7 @@ class StageFX{
   }
   for(let q of f.shots){
    let X=q.x,Y=q.y,r=q.r
+   G.projectileArt(this,q,row)
    if(q.kind==='orbital'){
     const target=Y+120
     if(q.delay){
@@ -207,7 +209,7 @@ class StageFX{
     }
     this.stamp(3,2,X,Y-r*.58,r*4,r*2.4,.95,pi/2)
    }else{
-    this.stamp(row,2,X-Math.sign(q.vx)*r*.53,Y,r*3.6,r*2.5,1,0,q.vx)
+    if(S.reduce)this.stamp(row,2,X-Math.sign(q.vx)*r*.53,Y,r*3.6,r*2.5,1,0,q.vx)
     if(row===2)this.stamp(2,3,X,Y,22,22,.6,phase*.2)
    }
    if(this.s.debug)g.lineStyle(.4,0xff6644).strokeRect(X-r,Y-r,2*r,2*r)
@@ -217,6 +219,7 @@ class StageFX{
   }
   if(!m)return
   G.powerFX(this,f,row,p,c)
+  G.castArt(this,f,row,p)
   if(t<m.wind&&['special','skill','ultimate','lift'].includes(f.move)){
    let u=t/m.wind,w=5+u*(ult?15:7)
    this.stamp(row,3,p.x,p.y,w,w,.9,phase*.4)
@@ -244,11 +247,11 @@ class StageFX{
     prev=q
    }
   }
-  this.stamp(row,0,p.x-d*radius*.25,p.y,radius,radius,.88,d*(up?-1.25:kick?-.35:.18),d)
+  if(S.reduce)this.stamp(row,0,p.x-d*radius*.25,p.y,radius,radius,.88,d*(up?-1.25:kick?-.35:.18),d)
   if(live&&(ult||m.slam)){
    let w=live.x2-live.x1
    this.stamp(row,3,x,y-12,w,w*.56,.77,0,1,4)
-   if(ult)this.stamp(row,1,x,y-12,w*.86,w*.66,.5,phase*.2,1,4)
+   if(ult&&S.reduce)this.stamp(row,1,x,y-12,w*.86,w*.66,.5,phase*.2,1,4)
    for(let j=-4;j<=4;j++){
     const X=x+w*j*.1,H=4+12*Math.abs(Math.cos(j+phase))
     if(row===2)g.fillStyle(j%2?c:alt[row],.49).fillRect(X,y-H,2,H)
