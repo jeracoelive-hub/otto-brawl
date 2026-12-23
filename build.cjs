@@ -53,3 +53,14 @@ function build(web){
  }else fs.writeFileSync('OTTO_BRAWL_ARENA.html',result)
 }
 build(false);build(true)
+
+// Reuse the game's hashed assets without loading the arena or opening a socket.
+const siteArt={logo:resource(Buffer.from(assets.logo.split(',')[1],'base64'),'png')}
+for(const file of ['festival','roster','piazza','angel','district']){
+ const ext=['angel','district'].includes(file)?'ogg':'webp'
+ siteArt[file]=resource(fs.readFileSync(file+'.'+ext),ext)
+}
+fs.writeFileSync('web/home.html',read('home.html').replace(/@@(\w+)@@/g,(_,id)=>{
+ if(!siteArt[id])throw Error('Missing site asset '+id)
+ return siteArt[id]
+}))

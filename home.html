@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Otto Brawl — Play the 1v1 platform fighter</title>
+<meta name="description" content="Pick your fighter and battle on the rooftops of Piazza Nuova. Play Otto Brawl online or side by side in your browser.">
+<meta property="og:title" content="Otto Brawl • Play online">
+<meta property="og:description" content="Four fighters. Two arenas. One rival. Challenge a friend in your browser.">
+<meta property="og:image" content="https://otto-brawl-midnight.onrender.com@@festival@@">
+<link rel="icon" href="@@logo@@">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#ffcb48;--paper:#fff4da;--edge:#ffffff25;--ink:#100e1d;--pad:max(5vw,calc((100vw - 1320px)/2));scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:#0d0b17;color:var(--paper);font:17px/1.55 Arial,sans-serif}
+a,button{color:inherit;text-decoration:none;cursor:pointer;font:inherit}
+button{background:none;border:0}
+:focus-visible{outline:3px solid white;outline-offset:4px}
+header,nav,.row,footer,.audio{display:flex;align-items:center;gap:clamp(14px,2.4vw,44px)}
+header,footer{padding:0 var(--pad);background:#0d0b17}
+header{height:76px;position:sticky;top:0;z-index:4;border-bottom:1px solid var(--edge)}
+nav{margin:auto}
+.brand{display:block;width:108px;height:68px;object-fit:contain}
+nav a,.button,.share,.label,.audio button,footer a,.moves strong{font:bold 13px/1.2 Arial;letter-spacing:1.3px;text-transform:uppercase}
+nav a:hover,.share:hover,footer a:hover,.audio button:hover{color:var(--gold)}
+.button{background:linear-gradient(115deg,#ffdf73,#ffac28);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:13px;padding:15px 23px;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);transition:filter .2s,transform .2s}
+.button:hover{filter:brightness(1.14);transform:translateY(-2px)}
+.button:focus-visible{box-shadow:inset 0 0 0 4px white}
+.hero{min-height:clamp(570px,54vw,950px);display:flex;align-items:center;position:relative;padding:56px var(--pad) 84px;background:linear-gradient(0deg,#0d0b17,transparent 24%),linear-gradient(90deg,#090819fa 0%,#100b20dd 22%,transparent 58%),url(@@festival@@) center 15%/cover}
+.pitch{width:min(43vw,640px)}
+h1,h2,h3{margin:0;font:italic 1000 clamp(55px,6.85vw,110px)/.91 'Arial Black',Arial,sans-serif;letter-spacing:-.055em;text-transform:uppercase}
+h1{margin:22px 0;text-shadow:0 5px 0 #190d22}
+em,.label{color:var(--gold)}
+.label{display:flex;align-items:center;gap:10px;letter-spacing:2px}
+.label:before{content:"";width:27px;height:12px;background:repeating-linear-gradient(90deg,currentColor 0 6px,transparent 6px 9px);transform:skew(-22deg)}
+p{color:#d4cfe0;margin:15px 0;max-width:55ch}
+.pitch p{max-width:360px;color:#fff2e3;font-size:19px;text-shadow:0 1px 5px #05010a}
+.pitch .row{margin-top:30px;flex-wrap:wrap}
+.pitch .button{font:italic 1000 21px Arial;padding:19px 29px}
+.share{display:inline-flex;align-items:center;gap:10px;padding:12px 0}
+.share svg{width:20px;fill:none;stroke:currentColor;stroke-width:2}
+section{padding:78px var(--pad)}
+h2{font-size:clamp(44px,5vw,80px);margin:16px 0 35px}
+h3{font-size:32px;letter-spacing:-1px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.card{min-width:0}
+.face{background:url(@@roster@@) var(--pos) /200% 200%;aspect-ratio:1;position:relative;clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%);border-bottom:4px solid var(--c)}
+.face h3{position:absolute;inset:auto 0 0;padding:24% 7% 6%;background:linear-gradient(transparent,#090616fa);font-size:clamp(28px,3.4vw,60px)}
+.card strong{display:block;color:var(--c);margin:18px 0 6px}
+.card p{font-size:16px;margin:0}
+#arena{background:linear-gradient(90deg,#100b20f5,#0c0a1ddd 27%,transparent 75%),url(@@piazza@@) center/cover;min-height:440px;display:flex;align-items:center}
+#arena p{max-width:380px;color:white}
+.audio{padding:23px var(--pad);background:#191528;border-block:1px solid var(--edge);flex-wrap:wrap}
+.audio .label{margin-right:auto}
+.audio button{padding:12px 16px;border:1px solid #ffffff40}
+.audio button[aria-pressed=true]{background:var(--gold);color:var(--ink)}
+details{border-top:1px solid var(--edge);padding:20px 0}
+summary{cursor:pointer;font-weight:700;font-size:20px;list-style:none}
+summary:after{content:"+";float:right;color:var(--gold)}
+details[open] summary:after{content:"−"}
+details p{max-width:75ch}
+footer{border-top:1px solid var(--edge);padding-block:28px;flex-wrap:wrap}
+footer .button{margin-left:auto}
+footer .button:hover{color:#171124}
+@media(max-width:900px){
+.grid{grid-template-columns:1fr 1fr;row-gap:32px}
+.hero{background-position:60% top;min-height:530px}
+.pitch{width:51vw}
+.pitch p{font-size:16px;max-width:270px}
+.pitch .button{font-size:16px;padding:17px}
+}
+@media(max-width:700px){
+:root{--pad:5vw;scroll-padding-top:62px}
+header{height:62px;gap:12px}
+.brand{width:75px;height:50px}
+nav a,.button,.share,footer a{font-size:11px;letter-spacing:.4px}
+nav a:nth-child(2){display:none}
+.button{padding:12px}
+.hero{background:linear-gradient(0deg,#0d0b17 0%,transparent 36%),url(@@festival@@) right top/135% auto no-repeat;min-height:0;padding-top:58vw;padding-bottom:36px}
+.pitch{width:100%;background:linear-gradient(transparent,#0d0b17 22%)}
+h1{font-size:clamp(52px,13vw,80px);margin:13px 0}
+.pitch p{max-width:360px}
+.pitch .row{margin-top:18px;gap:20px}
+section{padding-block:52px}
+.card p{font-size:14px}
+.card strong{font-size:11px;letter-spacing:.4px}
+#arena{background:linear-gradient(0deg,#0e091cff,#0e091ccd 45%,transparent 90%),url(@@piazza@@) center/cover;align-items:flex-end;min-height:450px;padding-bottom:28px}
+#arena h2{margin-bottom:15px}
+.audio .label{width:100%}
+.audio button{font-size:11px;padding:12px}
+summary{font-size:17px}
+footer .brand{display:none}
+}
+@media(max-width:370px){nav a:first-child{display:none}.pitch .row{gap:12px}.pitch .button{padding:12px}.grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}.button{transition:none}}
+</style>
+</head>
+<body id="top">
+<header><a href="#top"><img class="brand" alt="Otto Brawl" src="@@logo@@"></a><nav><a href="#fighters">Fighters</a><a href="#arena">Arena</a><a href="#guide">How to play</a></nav><a class="button" href="/">Play now ►</a></header>
+<main>
+<section class="hero"><div class="pitch">
+<div class="label">1v1 platform fighter</div>
+<h1>Own the<br><em>Piazza.</em></h1>
+<p>Launch your rival off the rooftops. Battle online or share a keyboard in Otto Brawl.</p>
+<div class="row"><a class="button" href="/">▶ Play free</a><button class="share"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="12" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="19" cy="19" r="3"/><path d="M8 11L16 6M8 13L16 18"/></svg><span aria-live="polite">Copy link</span></button></div>
+</div></section>
+<section id="fighters"><div class="label">The roster</div><h2>Pick your <em>fighter</em></h2>
+<div class="grid moves">
+<article class="card" style="--pos:0% 0%;--c:#ffcb48"><div class="face"><h3>Joey</h3></div><strong>The Ascendant</strong><p>Build Aura with hits and parries. Survive to 100% damage to unleash Golden Rage.</p></article>
+<article class="card" style="--pos:0% 100%;--c:#ff7766"><div class="face"><h3>Nick</h3></div><strong>The Redline</strong><p>Keep the pressure on. Reach 60 Momentum to chain hits and finish with Zero to Hundred.</p></article>
+<article class="card" style="--pos:100% 100%;--c:#69dafd"><div class="face"><h3>Logan</h3></div><strong>The Architect</strong><p>Control space with Drone Command. Watch your heat gauge to keep your tech online.</p></article>
+<article class="card" style="--pos:100% 0%;--c:#ff80d8"><div class="face"><h3>Landon</h3></div><strong>The Headliner</strong><p>Time your attacks to the beat for extra reach. Catch your rival with Feedback Wave.</p></article>
+</div></section>
+<section id="arena"><div><div class="label">Featured arena</div><h2>Piazza<br><em>Nuova</em></h2><p>Take the high ground on the striped awnings. Watch the gap between the stone terraces when you chase a knockout.</p></div></section>
+<div class="audio"><span class="label">Game soundtrack</span><button data-song="@@angel@@" aria-pressed="false">▶ Angel</button><button data-song="@@district@@" aria-pressed="false">▶ Hard Parade</button><span id="notice" role="status"></span></div>
+<section id="guide"><div class="label">Quick start</div><h2>How to <em>play</em></h2>
+<details open><summary>How do I start a match?</summary><p>Open the game on a computer with a keyboard or controller. Choose Training to practice, Vs CPU for a solo fight, or Versus for two players on one screen. Choose Casual or Ranked to fight online.</p></details>
+<details><summary>How do I invite a friend?</summary><p>Choose Custom, pick your fighter and select Create room. Send your friend the invite link or the room code. They can join from Custom on their computer.</p></details>
+<details><summary>What are the keyboard controls?</summary><p>Player 1 uses W, A, S and D to move, F for light attacks, G for heavy attacks, H to block and Q for specials. Open Controls in the main menu to change your keys or see the second player’s layout.</p></details>
+<details><summary>How do I win?</summary><p>Build up damage to knock your rival farther. Send them past the arena boundary to win the round. Standard matches are first to three rounds.</p></details>
+</section>
+</main>
+<footer><img class="brand" src="@@logo@@" alt="Otto Brawl"><a href="#top">Back to top ↑</a><a class="button" href="/">Play now ►</a></footer>
+<script>
+const share=document.querySelector('.share')
+share.onclick=async()=>{
+ const url=location.origin+'/home'
+ try{await navigator.clipboard.writeText(url);share.querySelector('span').textContent='Link copied'}
+ catch{prompt('Copy this website link',url)}
+}
+const audio=new Audio(),buttons=document.querySelectorAll('[data-song]'),notice=document.querySelector('#notice')
+audio.volume=.45
+let current=null
+function reset(){
+ buttons.forEach(b=>{b.setAttribute('aria-pressed','false');b.textContent='▶ '+b.dataset.title})
+ current=null
+}
+audio.onended=reset
+window.addEventListener('pagehide',()=>{audio.pause();reset()})
+buttons.forEach(b=>{
+ b.dataset.title=b.textContent.slice(2)
+ b.onclick=async()=>{
+  const stop=current===b
+  audio.pause();reset();notice.textContent=''
+  if(stop)return
+  current=b;audio.src=b.dataset.song
+  b.setAttribute('aria-pressed','true');b.textContent='Ⅱ '+b.dataset.title
+  try{await audio.play()}catch(e){if(current===b&&e.name!=='AbortError'){reset();notice.textContent='Audio unavailable in this browser.'}}
+ }
+})
+</script>
+</body></html>

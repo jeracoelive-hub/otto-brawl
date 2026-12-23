@@ -16,6 +16,10 @@ const httpd=http.createServer((req,res)=>{
   return fs.createReadStream(file).pipe(res)
  }
  if(req.url==='/health')return res.end('ok')
+ if(/^\/home\/?(?:\?|$)/.test(req.url)){
+  res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-cache"})
+  return fs.createReadStream("web/home.html").pipe(res)
+ }
  if(req.url!=='/'&&req.url!=='/index.html'){res.writeHead(404);return res.end()}
  res.setHeader('Content-Type','text/html; charset=utf-8')
  res.setHeader('Cache-Control','no-cache')
