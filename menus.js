@@ -11,7 +11,7 @@ const style=id=>'--pos:'+(ids.indexOf(id)>1?'100%':'0%')+' '+(ids.indexOf(id)%2?
 const $=sel=>root.querySelector(sel),all=sel=>[...root.querySelectorAll(sel)]
 function setup(){
  if(!root)return
- for(let k of ['night','city','brand','modes'])root.style.setProperty('--'+k,'url("'+ASSETS[k==='brand'?'logo':k]+'")')
+ for(let k of ['night','city','brand','modes','festival'])root.style.setProperty('--'+k,'url("'+ASSETS[k==='brand'?'logo':k]+'")')
  function resize(){root.style.transform='translate(-50%,-50%) scale('+Math.min(innerWidth/1280,innerHeight/720)+')'}
  
  function expand(){
@@ -217,6 +217,10 @@ function showStats(m){
 
 connect()
 const paths={
+ profile:'M12 3a4 4 0 1 0 .01 8A4 4 0 0 0 12 3M4 21v-2a6 6 0 0 1 6-5h4a6 6 0 0 1 6 5v2Z',
+ casual:'M3 3l5 1 11 13-2 2L4 8zM13 19l6-6M18 18l3 3M3 21l3-3M5 13l6 6M6 15l3-3M13 8l3-4 5-1-1 5-4 4',
+ ranked:'M6 3h12v5c0 9-12 9-12 0zM6 5H2q0 6 6 6M18 5h4q0 6-6 6M12 15v5M7 21h10',
+ custom:'M7 10V7a5 5 0 0 1 10 0v3M4 10h16v11H4zM12 14v3',
  controls:'M7 5h10q3 0 4 5l1 7q-1 5-6-1H8q-5 6-6 1l1-7q1-5 4-5M6 11h4M8 9v4M15 12h.2M18 10h.2',
  settings:'M3 6h4m4 0h10M3 18h10m4 0h4M3 12h11m4 0h3M7 4h4v4H7zM14 10h4v4h-4zM13 16h4v4h-4z',
  pvp:'M3 3l5 1 11 13-2 2L4 8zM13 19l6-6M18 18l3 3M3 21l3-3M5 13l6 6M6 15l3-3M13 8l3-4 5-1-1 5-4 4',
@@ -229,14 +233,17 @@ function hub(menu,screen){
  const home=screen==='title',wait=screen==='waiting',mode=wait?N.mode:screen,index=modes.indexOf(mode)
  if(home){S.arena='roof';S.mode='pvp';S.target=3}
  const status='<div class="connection '+(N.online?'live':'')+'">'+(N.online?'ONLINE <small id="ping">'+(N.ping!=null?N.ping+' ms':'')+'</small>':'LOCAL PLAY')+'</div>'
- const head='<header><div class="mark"></div><strong>'+(home?'Play':mode)+'</strong>'+status+(N.online&&!wait?'<button class="tool" data-go="profile">'+(N.name||'Account')+'</button>':'')+(home?['controls','settings'].map(k=>'<button class="tool" data-go="'+k+'">'+icon(k)+k+'</button>').join(''):'<button class="tool" data-go="back">‹　 Lobby</button>')+'</header>'
+ const head='<header><div class="mark"></div><strong>'+(home?'Play':mode)+'</strong>'+status+(N.online&&!wait?'<button class="tool" data-go="profile">'+(home?icon('profile'):'')+(N.name||'Account')+'</button>':'')+(home?['controls','settings'].map(k=>'<button class="tool" data-go="'+k+'">'+icon(k)+k+'</button>').join(''):'<button class="tool" data-go="back">‹　 Lobby</button>')+'</header>'
  const local=(k,label)=>'<button class="quick" data-go="'+k+'">'+icon(k)+label+'</button>'
  const act=(k,label,main=false)=>'<button class="action '+(main?'primary':'')+'" data-go="'+k+'">'+label+'</button>'
  const row=html=>'<div class="strip">'+html+'</div>'
  let html
  if(home){
- html=row(modes.map((k,i)=>'<button class="mode" data-go="'+k+'" style="--accent:'+colors[i]+';--x:'+i*50+'%"><span class="embers"></span><span class="copy"><span class="tag">'+['01　/　UNRATED','02　/　COMPETITIVE','03　/　PRIVATE'][i]+'</span><b>'+k+'</b><span class="sub">'+['Quick 1v1 matches',N.online?division(N.rating)+' · '+N.rating+' Elo':'Climb the ladder',N.online?'Create or join a room':'Set your own rules'][i]+'</span></span><i>›</i></button>').join(''))+
- '<div class="strip rail">'+local('pvp','Local versus')+local('cpu','Vs computer')+local('train','Training')+'</div>'
+ const desc=['Quick 1v1 • Unrated',N.online?division(N.rating)+' · '+N.rating+' Elo':'Competitive 1v1',N.online?'Create or join a room':'Set your own rules']
+ html='<div class="festivalLogo" role="img" aria-label="Otto Brawl"></div>'+
+ '<nav class="playList" aria-label="Match types">'+modes.map((k,i)=>'<button class="playChoice" data-go="'+k+'">'+icon(k)+'<span><b>'+k+'</b><small>'+desc[i]+'</small></span><i aria-hidden="true">›</i></button>').join('')+'</nav>'+
+ '<div class="solo"><div class="divider">Local play</div><div class="strip">'+local('pvp','Versus')+local('cpu','Vs CPU')+local('train','Training')+'</div></div>'+
+ '<div class="sparks" aria-hidden="true">'+Array.from({length:16},(_,i)=>'<i style="left:'+(43+i*17%55)+'%;animation-delay:-'+(i*1.37)+'s;animation-duration:'+(5+i%5)+'s"></i>').join('')+'</div>'
  }else if(wait){
  html='<div class="wait"><div class="portrait" style="'+style(N.pick)+'"></div><p class="tag">'+(N.code?'SHARE ROOM CODE':'SEARCHING FOR A RIVAL')+'</p><h1>'+(N.code||'00:00')+'</h1><p>'+name(N.pick)+'　 /　 '+(N.code?'WAITING FOR PLAYER 2':'1V1')+'</p><div style="display:flex;justify-content:center;gap:18px">'+(N.code?'<button class="quick" data-go="copy">Copy invite</button>':'')+'<button class="quick" data-go="back">Cancel</button></div></div>'
  }else{
@@ -247,9 +254,10 @@ function hub(menu,screen){
  (N.online?(custom?row(act('host','Create room',true)+act('pvp','Local versus'))+row('<input aria-label="Room code" maxlength="6" placeholder="Code" autocomplete="off" spellcheck="false">'+act('join','Join room')):row(act('find',rank?(N.name?'Find ranked match':'Sign in to rank'):'Find casual match',true))):'<p>Open the game through the OTTO BRAWL server for '+(custom?'private rooms.':rank?'ranked matchmaking.':'online matchmaking.')+'</p>')+
  (!custom?row(act('cpu',rank?'Practice vs CPU':'Vs computer')+act('pvp','Local versus')):'')+'</div></div>'
  }
- page(head+html+'<div class="msg" role="status"></div>','city hub')
- $('.hub').style.setProperty('--accent',colors[index]||colors[0])
- $('.msg').textContent=N.msg||(home?'MIDNIGHT DISTRICT    /    '+(I.connected(0)?'GAMEPAD':'KEYBOARD')+'    •    Training → F9 lessons   /   Custom → Last Train':'');N.msg=''
+ page(head+html+'<div class="msg" role="status"></div>',home?'city hub festival'+(S.ambient?'':' still'):'city hub')
+ $('.hub').style.setProperty('--accent',home?'#ffca4a':colors[index]||colors[0])
+ $('.msg').textContent=N.msg||'';N.msg=''
+ if(home&&!$('.msg').textContent)$('.msg').innerHTML='<span class="location"><i></i>Piazza Nuova</span><span class="guide">'+(I.connected(0)?'<kbd>D-pad</kbd> Move　 <kbd>A</kbd> Select':'<kbd>← ↑ ↓ →</kbd> Move　 <kbd>Enter</kbd> Select')+'</span>'
  const back=()=>{if(wait)N.cancel();else{N.invite=null;menu.show('title')}}
  function pick(k){
  N.pick=k;$('.intel').textContent=data(k).blurb;$('.loadout').innerHTML=['special','ultimate'].map(n=>'<span>'+data(k).moves[n].title+'</span>').join('');$('#chosen').textContent=k;$('#subtitle').textContent=titles[ids.indexOf(k)].toUpperCase()+(index===1&&N.online?'　 /　 '+N.rating+' ELO':'')
@@ -293,7 +301,7 @@ function hub(menu,screen){
  const buttons=all('.hub button')
  let cur
  function mark(b){cur?.classList.remove('hot');cur=b;b.classList.add('hot')}
- buttons.forEach(b=>{b.onmouseenter=()=>{if(cur!==b)A.play('ui');mark(b)};b.onclick=()=>action(b.dataset.go)})
+ buttons.forEach(b=>{b.onfocus=()=>mark(b);b.onmouseenter=()=>{if(cur!==b)A.play('ui');mark(b)};b.onclick=()=>action(b.dataset.go)})
  mark($('[data-go="'+(home?N.focus||'casual':wait?'back':N.pick)+'"]')||buttons[0])
  menu.list={update(m){
  if(!home&&!wait&&mode==='custom'&&N.invite&&m.ok&&ids.includes(cur.dataset.go)){pick(cur.dataset.go);mark($('[data-go=join]'));return}
@@ -302,6 +310,14 @@ function hub(menu,screen){
  if(m.ok&&!m.left&&!m.right&&!m.up&&!m.down)return cur.click()
  let dx=+m.right- +m.left,dy=+m.down- +m.up
  if(!dx&&!dy)return
+ if(home){
+  const rows=[...modes.map(k=>[k]),['pvp','cpu','train',...(N.online?['profile']:[]),'controls','settings']]
+  const key=cur.dataset.go,r=rows.findIndex(row=>row.includes(key))
+  if(r<0)return
+  const dest=dy?rows[r+dy]?.[r===2?1:0]:r===3?rows[r][rows[r].indexOf(key)+dx]:dx>0?'train':null
+  if(dest){A.play('ui');mark(buttons.find(b=>b.dataset.go===dest))}
+  return
+ }
  const pos=b=>{const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}
  const [x,y]=pos(cur)
  let score=Infinity,to

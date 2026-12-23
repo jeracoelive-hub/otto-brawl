@@ -9,7 +9,7 @@ const read=f=>fs.readFileSync(f,'utf8')
 const source=name=>read(name+'.js').replace(/\/\*@([a-z]+)\*\//g,(_,n)=>read(n+'.js'))
 const assets=JSON.parse(scripts[2].split('window.ASSETS=')[1].split(';window.')[0])
 assets.wallArt=scripts[13].match(/'wallArt','([^']+)'/)[1]
-const costumes={piazza:'piazza',joeyRage:'joeyRage',joeyShift:'joeyShift',powers:'powers',cutins:'cutins',modes:'modes',night:'roster',nick:'nick',wallArt:'nick-wall'}
+const costumes={festival:'festival',piazza:'piazza',joeyRage:'joeyRage',joeyShift:'joeyShift',powers:'powers',cutins:'cutins',modes:'modes',night:'roster',nick:'nick',wallArt:'nick-wall'}
 for(const id of ['joey','logan','landon']){
  costumes[id]=id
  costumes[id+'Wall']=id+'-wall'
