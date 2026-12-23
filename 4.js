@@ -37,95 +37,80 @@
 
   // A move is a list of [sheetFrame, ticks, hitbox?]. All active frames of one move share a single hit.
   const move = (frames, o) => Object.assign({ frames, total: frames.reduce((a, f) => a + f[1], 0) }, o);
-  C.fighters = {
-    male: {
-      name: 'KAI', blurb: 'Fast. Quick punches into kicks.', sheet: 'male_body', fx: 'male_fx', frame: [64, 48], anchor: [32, 48],
-      color: 0x67b7ff, speed: 2.25, accel: 0.42, airAccel: 0.24, friction: 0.45, jump: 5.7, airJump: 5.1, dash: 5.4, weight: 0.96,
-      hurtbox: [-6, -23, 7, 0],
-      anims: {
-        idle: { f: [0, 1, 2, 3, 4, 5], t: 7 }, run: { f: [6, 7, 8, 9], t: 6 },
-        rise: { f: [13], t: 1 }, apex: { f: [14], t: 1 }, fall: { f: [15], t: 1 },
-        dash: { f: [7], t: 1 }, block: { f: [11], t: 1 }, hurt: { f: [31, 32, 33], t: 5 },
-        down: { f: [37], t: 1 }, air_hit: { f: [36], t: 1 }, dead: { f: [34, 35, 36, 37, 38, 39], t: 8 }
-      },
-      lift: { 13: 19, 14: 18, 15: 14 },   // height already drawn into the jump frames
-      moves: {
-        jab: move([[18, 3], [19, 3], [20, 3, [5, -14, 20, -6]], [21, 3, [5, -14, 21, -6]], [22, 4], [23, 5]],
-          { damage: 6, stun: 15, block: 9, kb: [0.9, 0], stop: 4, lunge: 1.4, next: { light: 'jab2', heavy: 'kick' } }),
-        jab2: move([[18, 2], [19, 3], [20, 3, [5, -14, 20, -6]], [21, 3, [5, -14, 21, -6]], [22, 4], [23, 5]],
-          { damage: 6, stun: 16, block: 9, kb: [0.9, 0], stop: 4, lunge: 1.8, next: { heavy: 'kick' } }),
-        kick: move([[24, 4], [25, 5], [26, 4, [3, -12, 15, -4]], [27, 5, [4, -23, 19, -7]], [28, 5, [4, -13, 20, -5]], [29, 9]],
-          { damage: 13, stun: 20, block: 12, kb: [2.6, 2.6], stop: 8, lunge: 1.6, heavy: true, launch: true })
-      },
-      light: 'jab', heavy: 'kick'
-    },
-  };
-
-const base=C.fighters.male;
-const roster={};
-const specs=[['joey','JOEY · THE GLITCH','Heavy bruiser / slow recovery',0xff962f,1.65,1.25,1.5,1.05,4.3],['nick','NICK · THE SPEEDSTER','Rushdown / short reach',0xff435c,2.85,.86,.8,.85,6.4],['landon','LANDON · THE ROCKSTAR','Wide swings / lower damage',0xc58aff,2.05,1.0,.85,1.45,5.0],['logan','LOGAN · THE TECHNICIAN','Long reach / light defense',0x42dfff,1.95,.88,.9,1.7,5.2]];
-for(const [id,name,blurb,color,speed,weight,damage,reach,dash] of specs){
- const d=JSON.parse(JSON.stringify(base)); Object.assign(d,{name,blurb,color,speed,weight,dash,sheet:id,fx:null});
- for(const m of Object.values(d.moves)){m.damage=Math.round(m.damage*damage); for(const fr of m.frames){if(fr[2])fr[2][2]=Math.round(fr[2][2]*reach); if(id==='joey')fr[1]+=2; if(id==='nick')fr[1]=Math.max(2,fr[1]-1);}m.total=m.frames.reduce((a,f)=>a+f[1],0);}
- const special=JSON.parse(JSON.stringify(d.moves.kick)); special.damage=id==='joey'?19:id==='nick'?12:id==='landon'?13:14; special.stop=9; special.launch=true; special.frames[2][2]=[2,-25,id==='logan'?49:id==='landon'?39:25,-3]; special.frames[3][2]=special.frames[2][2]; special.frames[0][1]+=5; special.total=special.frames.reduce((a,f)=>a+f[1],0); d.moves.special=special; d.special='special';
- const ult=JSON.parse(JSON.stringify(special)); ult.damage=28;ult.kb=[4,4];ult.stop=13;ult.frames[0][1]+=8;ult.total=ult.frames.reduce((a,f)=>a+f[1],0);d.moves.ultimate=ult;d.ultimate='ultimate';
- roster[id]=d;
-} C.fighters=roster;
-C.arenas={roof:C.stage.platforms,train:[
- {x:82,y:270,w:210,h:90,solid:true},{x:348,y:270,w:210,h:90,solid:true},
- {x:110,y:213,w:88,h:6},{x:442,y:213,w:88,h:6},{x:262,y:236,w:116,h:6},
- {x:282,y:168,w:76,h:6}]}
-const clips=G.CLIPS;
-const names=[
-['Glitch Punch','Reality Breaker','Cyber Grapple','Dimensional Slam','Corruption Uppercut','Glitch Step','Reality Collapse'],
-['Rapid Jab Chain','Velocity Kick','Spinning Elbow','Afterimage Strike','Flash Knee','Crimson Dash','Redline Overdrive'],
-['Rhythm Combo','Guitar Smash','Power Chord','Feedback Wave','Sonic Uppercut','Bass Drop','Encore Overload'],
-['Plasma Shot','EMP Burst','Tech Mine','Drone Strike','Energy Barrier','Tactical Warp','System Override']]
-const keys=['jab','kick','skill','special','lift','drive','ultimate']
-Object.values(C.fighters).forEach((d,i)=>{
- d.frame=[256,160];d.anchor=[128,144];d.lift={};d.anims.idle={f:clips[d.sheet].idle,t:7}
- const M=d.moves
- function make(k,wind,duration,end,damage,box,extra={}){
- M[k]=move([[0,wind],[1,duration,box],[2,end]],{damage,block:10,stop:damage>10?7:4,kb:[2.5,3],stun:16,lunge:1.4,launch:damage>=11,heavy:damage>=11,...extra})
- }
- make('grab',6,3,17,10,[0,-22,14,-3],{grab:true,launch:true})
- make('low',5,4,10,6,[0,-10,20,0],{kb:[1,0]})
- make('air',5,5,11,9,[1,-18,21,4],{launch:true})
- make('lift',6,6,17,11,[-4,-34,15,-5],{kb:[1,4.6]})
- make('drive',5,5,15,11,[0,-21,20,0],{rush:3.5})
- make('skill',7,4,13,9,[0,-21,19,-4])
- if(i===0){
- make('skill',9,4,21,16,[0,-21,18,-2],{grab:true,kb:[3.2,3]})
- Object.assign(M.special,{slam:true,kb:[3.6,3.5]})
- Object.assign(M.drive,{rush:4,evade:6})
- }else if(i===1){
- Object.assign(M.skill,{rush:2.4,kb:[1,0],next:{heavy:'kick'}})
- Object.assign(M.special,{rush:3.5,evade:7})
- // Two separately gated waves on Redline, with a launch only on the second.
- M.ultimate.double=true
- M.drive.rush=5;M.lift.rush=2
- }else if(i===2){
- make('skill',8,4,15,8,[0,-22,27,-3],{kb:[1.8,0],next:{light:'jab2'}})
- M.special.shot='wave';M.drive.slam=true;M.drive.rush=1
- }else{
- M.jab.shot='bolt';M.jab.next=null
- make('skill',10,3,16,12,null,{shot:'mine',cool:170})
- M.special.shot='drone'
- make('lift',4,5,14,5,null,{barrier:54,cool:130})
- Object.assign(M.drive,{rush:5,evade:9})
- M.kick.slam=true
- }
- for(let [k,m] of Object.entries(M)){
- m.title=names[i][keys.indexOf(k)]||({jab2:'Follow-up',air:'Air strike',low:'Sweep',grab:'Throw'})[k]
- m.wind=m.frames[0][1]
- if(m.shot||m.barrier){for(let fr of m.frames)fr[2]=null}
- else m.wind=m.frames.slice(0,m.frames.findIndex(fr=>fr[2])).reduce((n,f)=>n+f[1],0)
- if(m.slam||k==='ultimate'){
- let range=k==='ultimate'?[36,25,42,48][i]:[27,20,31,32][i]
- for(let fr of m.frames)if(fr[2])fr[2]=[-range,-27,range,1]
- }
- if(k==='ultimate'){m.evade=6;m.rush=[0,2.2,0,0][i]}
- }
-})
-
+  C.fighters={}
+  C.arenas={roof:C.stage.platforms,train:[
+    {x:82,y:270,w:210,h:90,solid:true},{x:348,y:270,w:210,h:90,solid:true},
+    {x:110,y:213,w:88,h:6},{x:442,y:213,w:88,h:6},{x:262,y:236,w:116,h:6},{x:282,y:168,w:76,h:6}]}
+  // Timing is authored per technique. No inherited attacks.
+  function fighter(id,title,blurb,color,speed,weight,dash,accel,airAccel,friction,jump,airJump,gravity){
+    const clips=G.CLIPS[id]
+    const d=C.fighters[id]={name:id.toUpperCase()+' · '+title.toUpperCase(),title,blurb,color,speed,weight,dash,accel,airAccel,friction,jump,airJump,gravity,
+      frame:[256,160],anchor:[128,144],sheet:id,lift:{},hurtbox:[-6,-23,7,0],anims:{idle:{f:clips.idle,t:7}},
+      light:'jab',heavy:'kick',special:'special',ultimate:'ultimate',moves:{}}
+    return (key,title,wind,active,end,damage,box,kb,extra={})=>{
+      const heavy=damage>=11
+      d.moves[key]=move([[0,wind],[1,active,box],[2,end]],{title,wind,active,damage,kb,heavy,launch:heavy,
+        stop:heavy?8:4,stun:Math.min(21,10+damage),block:Math.min(13,5+Math.floor(damage/2)),lunge:heavy?1.6:1,pose:key,...extra})
+    }
+  }
+  let add=fighter('joey','The Ascendant','Hits and parries fuel 5s of Ascension',0xffaf36,1.81,1.01,4.25,.31,.19,.47,5.5,5.15,.275)
+  add('jab','Divine Pressure',5,4,10,7,[0,-19,21,-5],[.8,0],{next:{light:'jab2',heavy:'kick'}})
+  add('jab2','Compression',4,4,13,9,[1,-20,24,-4],[2,0],{next:{heavy:'kick'}})
+  add('kick','Worldbreaker',16,5,23,17,[-3,-25,29,1],[3.25,3.3])
+  add('low','Fault Line',9,5,16,10,[-6,-8,34,1],[2.1,1])
+  add('grab','Submission',7,3,20,13,[0,-23,16,0],[2.9,4],{grab:true})
+  add('skill','Gravity Lock',11,4,24,13,[0,-21,18,-2],[2.5,3],{grab:true})
+  add('drive','Golden Rush',8,6,18,13,[0,-23,22,-3],[3,3],{rush:4})
+  add('lift','Rising Dominion',8,6,18,12,[-7,-42,17,-6],[1,5])
+  add('special','Singularity',23,5,23,13,[-29,-30,29,1],[2.35,3],{pull:55,slam:true})
+  add('air','Orbital Pulse',7,6,13,9,[-20,-23,20,1],[2,3])
+  add('forwardAir','Sovereign Fist',10,5,16,14,[0,-22,28,2],[3.2,2.8],{pose:'kick'})
+  add('dive','Judgment',8,9,18,15,[-12,-13,15,15],[2,4],{meteor:5,pose:'low'})
+  add('ascend','Ascend',4,10,13,8,[-13,-32,13,0],[1,4],{pose:'lift',boost:6.1})
+  add('ultimate','Event Horizon',32,8,28,31,[-44,-45,44,2],[4.3,4.8],{pull:102,stop:14,slam:true})
+  add=fighter('nick','The Redline','Chain hits at 60 momentum',0xff435c,2.85,.88,6.4,.65,.34,.66,5.65,5.4,.31)
+  add('jab','Rapid Fire',3,3,6,4,[1,-18,16,-6],[.5,0],{next:{light:'jab2',heavy:'kick'},stop:2})
+  add('jab2','Cross',2,3,7,5,[1,-19,18,-5],[.6,0],{next:{heavy:'kick',skill:'skill'},stop:3})
+  add('kick','Blackout',8,4,15,12,[1,-22,19,-4],[3.1,3])
+  add('low','Leg Reaper',4,3,8,5,[1,-8,19,0],[1,0],{next:{light:'jab2'}})
+  add('grab','Clinch',4,3,14,8,[0,-22,13,-3],[2.3,3],{grab:true,launch:true})
+  add('skill','Spinning Elbow',5,4,11,7,[-6,-20,17,-6],[.8,0],{rush:2.4,next:{heavy:'kick'}})
+  add('drive','Redline',5,5,15,11,[0,-21,20,0],[2.5,3],{rush:5})
+  add('lift','Flash Knee',4,5,15,10,[-3,-33,14,-3],[1,4.6],{rush:2,launch:true})
+  add('special','Slipstream',9,5,17,14,[0,-20,21,-1],[3.2,3],{rush:3.5,evade:7})
+  add('air','Cyclone',3,6,9,6,[-15,-20,16,2],[2,2])
+  add('forwardAir','Flying Knee',4,5,12,10,[0,-22,20,-3],[2.8,3],{rush:3,pose:'lift'})
+  add('dive','Axe Kick',5,6,11,11,[-5,-14,17,12],[2,3],{meteor:4.7,pose:'kick'})
+  add('ascend','Skybreaker',3,8,16,9,[-10,-28,15,0],[1,4],{boost:7.35,pose:'lift'})
+  add('ultimate','Zero to Hundred',12,9,24,24,[-12,-27,26,1],[4.5,3],{double:true,rush:4,stop:9})
+  add=fighter('landon','The Headliner','Strike on the beat for longer reach',0xff4ca9,2.14,1.01,5,.41,.22,.28,5.9,5.1,.28)
+  add('jab','Soundcheck',6,5,10,6,[1,-19,26,-6],[1,0],{next:{light:'jab2'}})
+  add('jab2','Upstroke',5,6,12,7,[1,-27,25,-5],[1,0],{next:{heavy:'kick'}})
+  add('kick','Amp Breaker',13,6,20,15,[-5,-29,32,1],[2.8,4])
+  add('low','Bassline',7,6,14,7,[-10,-9,31,1],[2,0])
+  add('grab','Mic Check',8,3,18,10,[0,-19,20,-2],[3,3],{grab:true,launch:true})
+  add('skill','Power Chord',8,4,15,8,[0,-22,27,-3],[1.8,0],{next:{light:'jab2'}})
+  add('drive','Stage Dive',9,6,16,12,[-8,-21,28,0],[2.5,3],{rush:2.7})
+  add('lift','High Note',7,6,15,11,[-10,-39,22,-6],[1,4.5])
+  add('special','Feedback Wave',14,4,18,12,null,[2.7,3],{shot:'wave'})
+  add('air','Spin Cycle',6,7,11,8,[-25,-24,26,4],[2,3])
+  add('forwardAir','Headliner',9,6,15,13,[0,-25,32,5],[3.2,3],{pose:'kick'})
+  add('dive','Bass Drop',7,8,17,13,[-18,-12,18,15],[2,3],{meteor:4,pose:'drive'})
+  add('ascend','Crowd Surf',5,8,11,7,[-22,-27,22,0],[2,3],{pose:'lift',boost:6.75})
+  add('ultimate','Final Encore',23,9,24,27,[-52,-33,52,2],[3.8,4.3],{stop:12,slam:true})
+  add=fighter('logan','The Architect','Tech builds heat. Cool off at 100',0x42dfff,2.02,1.02,5.2,.39,.29,.43,5.6,5.5,.27)
+  add('jab','Plasma Cannon',6,3,14,6,null,[1,0],{shot:'bolt',heat:22})
+  add('jab2','Pulse Gauntlet',4,3,10,6,[0,-19,18,-5],[1,0])
+  add('kick','Rail Impact',12,4,19,14,[0,-21,26,-2],[3.5,3])
+  add('low','Static Field',6,5,12,7,[-13,-9,20,0],[1,0])
+  add('grab','Magnetic Lock',8,3,19,9,[1,-22,20,-2],[3,3],{grab:true,launch:true})
+  add('skill','Proximity Mine',10,3,16,12,null,[2,4],{shot:'mine',cool:170,heat:36})
+  add('drive','Repulsor',6,4,17,11,[1,-19,24,-3],[3,3],{rush:4,evade:4})
+  add('lift','Energy Barrier',4,5,14,0,null,[0,0],{barrier:54,cool:130,heat:32})
+  add('special','Drone Command',9,4,20,15,null,[2.5,4],{shot:'drone',heat:44})
+  add('air','Arc Field',4,6,13,7,[-17,-23,16,1],[2,3])
+  add('forwardAir','Airburst',6,4,16,9,null,[2,3],{shot:'bolt',heat:22,pose:'jab'})
+  add('dive','Thruster Crush',6,7,14,12,[-9,-13,11,13],[2,4],{meteor:5.3,pose:'drive'})
+  add('ascend','Vector Boost',3,6,13,6,[-9,-24,10,1],[2,3],{boost:7,pose:'lift'})
+  add('ultimate','System Override',24,6,24,29,null,[4,4],{shot:'orbital',stop:13})
 })(typeof window !== 'undefined' ? window : globalThis);

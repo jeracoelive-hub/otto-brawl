@@ -3,6 +3,13 @@
   const C = G.CFG, K = C.combat, F = G.Fighter;
   const overlap = (a, b) => a.x1 < b.x2 && a.x2 > b.x1 && a.y1 < b.y2 && a.y2 > b.y1;
 
+  function gain(f,n){
+    if(f.id==='nick')f.charge=Math.min(100,f.charge+n)
+    if(f.id==='joey'&&!f.power){
+      f.charge+=n
+      if(f.charge>=100){f.power=300;f.charge=0}
+    }
+  }
   function apply(a, b, m, box, events, projectile=false) {
     const hb = F.hurtbox(b);
     const x = (Math.max(box.x1, hb.x1) + Math.min(box.x2, hb.x2)) / 2, y = (Math.max(box.y1, hb.y1) + Math.min(box.y2, hb.y2)) / 2;
@@ -10,7 +17,7 @@
     if(!projectile){a.hasHit=true;a.contact=true}
     if(!m.grab&&(b.shield||b.state==='block'&&b.t<3&&!b.stun&&(away===-b.dir||b.x===a.x))){
       if(!b.shield&&!projectile){F.set(a,'hit');a.stun=19;b.meter=Math.min(100,b.meter+15)}
-      if(!b.shield){b.recoil=b.recoilMax=8;b.reaction='parry'}events.push({type:'blocked',f:b,x,y,parried:!b.shield});return 5
+      if(!b.shield){gain(b,30);b.recoil=b.recoilMax=8;b.reaction='parry'}events.push({type:'blocked',f:b,x,y,parried:!b.shield});return 5
     }
     if(m.double&&a.t<m.wind+3)m={...m,damage:6,kb:[.45,0],launch:false}
     else if(m.double)m={...m,damage:24}
@@ -23,6 +30,9 @@
       else { b.recoil=b.recoilMax=m.heavy?10:6;b.reaction=m.heavy?'guardHeavy':'guardLight';b.stun = m.block; events.push({ type: 'blocked', f: b, x, y }); }
       return Math.ceil(m.stop * 0.6);
     }
+    gain(a,m.heavy?26:18)
+    if(a.id==='nick'&&m===a.d.moves.drive&&a.charge>=60)m={...m,launch:false,kb:[.65,0]}
+    if(!projectile&&a.onBeat)m={...m,damage:m.damage+2}
     b.heavyHit=!!m.heavy;b.broken=false;b.juggle=m===a.d.moves.lift&&b.state!=='down';const combo = (b.state === 'hit'||b.state==='down' ? b.combo : 0) + 1;
     b.combo = combo; b.damage += Math.max(1,Math.round(m.damage*Math.max(.65,1-(combo-1)*.1)));
     const scale = Math.min(6.2,(1 + b.damage / K.knockbackGrowth) / b.d.weight);
@@ -31,7 +41,7 @@
     b.dir = -away;if(m.grab){b.x=a.x+away*9;b.y=a.y-5}
     if (knock) {
       F.set(b, dead ? 'dead' : 'down'); b.stun = K.knockdownTime;
-      b.vx = away * Math.max(m.kb[0], 2.2) * scale; b.vy = -Math.max(m.kb[1], 2.6) * Math.sqrt(scale); b.ground = false; b.coyote = 0;
+      b.vx = away * Math.max(m.kb[0], 2.2) * scale; b.vy = m.meteor&&!b.ground?m.meteor*Math.sqrt(scale):-Math.max(m.kb[1], 2.6) * Math.sqrt(scale); b.ground = false; b.coyote = 0;
     } else {
       F.set(b, 'hit'); b.stun = Math.max(8, m.stun - (combo - 1) * K.hitstunDecay); b.vx = away * m.kb[0] * Math.min(scale,1.45);
     }

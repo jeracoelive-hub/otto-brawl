@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict')
 global.CLIPS=require('./clips.json')
 for(const i of [4,5,6,'drills'])require('./'+i+'.js')
-for(const arena of ['roof','train'])for(const [id,[start,delay,duration]] of Object.entries({joey:[12,14,4],nick:[26,0,4],landon:[16,21,14],logan:[78,21,14]})){
+for(const arena of ['roof','train'])for(const [id,[start,delay,duration]] of Object.entries({joey:[12,16,4],nick:[26,0,4],landon:[16,19,6],logan:[78,19,6]})){
  const m=Match.create(['nick',id],1,arena);Routes.setup(m)
  let guarded=false
  const step=start+(id==='joey'?14:0)

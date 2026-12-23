@@ -34,6 +34,7 @@ function build(web){
  out[2]='window.ASSETS='+JSON.stringify(images)+';window.CLIPS='+read('clips.json')+';window.ANCHORS='+scripts[2].split(';window.ANCHORS=')[1]
  for(let i=3;i<=5;i++)out[i]=source(i+1)
  out[5]+='\n;'+source('timeline')+';'+source('prediction')
+ out[6]=source('ai');out[12]=source('effects')
  out[7]=source('input')
  out[8]='window.SOUND_BANK='+(web?'null':bank)+';window.AUDIO_URL='+JSON.stringify(web?resource(bank,'json'):null)+';window.SCORE='+score+';'+source('audio')
  out[10]=source('metrics')+';'+source('drills')+';'+source('lab')+';'+source('menus')

@@ -257,15 +257,37 @@
  }
  const pitch={joey:.8,nick:1.19,landon:.97,logan:1.05}
  const moves={jab:['swipe',1.25],jab2:['swipe',1.02],kick:['sweep',.91],grab:['cloth',.76],low:['sweep',1.23],air:['fall',1.21],lift:['rise',.94],drive:['rush',1.18],skill:['swipe',.88],special:['sweep',.82],ultimate:['rush',.74]}
+ // Short original envelopes, routed through the existing volume and mute buses.
+ function signature(f,key,m){
+  const i=Object.keys(f.d.moves).indexOf(key)
+  const chord=f.id==='landon',base=chord?[110,146.83,164.81,196,220][i%5]:({joey:82,nick:168,logan:580})[f.id]*(1+i*.04)
+  const len=key==='ultimate'?.58:chord?.24:f.id==='nick'?.075:.17
+  const tones=chord?(f.onBeat?[1,1.5,2,3]:[1,1.5]):f.id==='joey'?[1,.5]:[1,2]
+  tones.forEach((mult,n)=>{
+   const osc=ctx.createOscillator(),gain=ctx.createGain(),pan=ctx.createStereoPanner()
+   const at=ctx.currentTime+n*(chord?.018:.009)
+   osc.type=chord?'sawtooth':f.id==='logan'?'sine':'triangle'
+   osc.frequency.setValueAtTime(base*mult,at)
+   osc.frequency.exponentialRampToValueAtTime(base*mult*(chord?.99:f.id==='logan'?1.78:.32),at+len)
+   gain.gain.setValueAtTime(.0001,at)
+   gain.gain.exponentialRampToValueAtTime((chord?.035:m.heavy?.13:.08)/(1+n),at+.005)
+   gain.gain.exponentialRampToValueAtTime(.0001,at+len)
+   pan.pan.value=Math.max(-.8,Math.min(.8,(f.x-320)/320))
+   osc.connect(gain).connect(pan).connect(buses[chord?'riff':'combat'])
+   osc.onended=()=>{osc.disconnect();gain.disconnect();pan.disconnect()}
+   osc.start(at);osc.stop(at+len+.01)
+  })
+ }
  function strike(f){
   const key=f.move,m=f.d.moves[key],r=pitch[f.id],t=f.t
-  const [s,speed]=moves[key]
+  const [s,speed]=moves[m.pose]
   if(t===Math.max(1,m.wind-(m.heavy?5:3))){
    cue(s,f,m.heavy?.45:.3,r*speed)
    if(!m.shot&&!m.barrier&&key!=='ultimate')voice(f,m.heavy?'ha':'ex',m.heavy?.52:.31)
   }
   if(t===m.wind){
-   let sig=m.shot||(m.barrier?'shield':f.id)
+   signature(f,key,m)
+   let sig=m.shot==='orbital'?'drone':m.shot||(m.barrier?'shield':f.id)
    if(sig!=='landon')cue(sig,f,m.shot||m.barrier?.55:key==='ultimate'?.62:m.heavy?.36:.18,speed)
    if(key==='ultimate'){cue('crush',f,.56,.77);if(f.id!=='landon')cue(f.id,f,.32,1.35,'combat',.089)}
    if(key==='drive')cue('skid',f,.22,r)

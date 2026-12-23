@@ -6,7 +6,7 @@ const prefs='otto.midnight.v1'
 try{let data=JSON.parse(localStorage.getItem(prefs)||'{}');for(let [k,,v=[false,true]] of groups)if(v.includes(data[k]))S[k]=data[k]}catch{}
 const ui=()=>{if(root){root.classList.toggle('reduce',S.reduce);root.classList.toggle('contrast',S.contrast)}}
 function save(){ui();A.refresh();try{localStorage.setItem(prefs,JSON.stringify(Object.fromEntries(groups.map(([k])=>[k,S[k]]))))}catch{}}
-const data=id=>C.fighters[id],name=id=>id.toUpperCase(),titles=['The Glitch','The Speedster','The Rockstar','The Technician']
+const data=id=>C.fighters[id],name=id=>id.toUpperCase(),titles=ids.map(k=>data(k).title)
 const style=id=>'--pos:'+(ids.indexOf(id)>1?'100%':'0%')+' '+(ids.indexOf(id)%2?'100%':'0%')+';--c:#'+data(id).color.toString(16).padStart(6,'0')
 const $=sel=>root.querySelector(sel),all=sel=>[...root.querySelectorAll(sel)]
 function setup(){
@@ -345,13 +345,13 @@ class Menu extends Phaser.Scene{
   const keys=I.connected(q)?['↓ '+pad(1),'Side '+pad(1),pad(1),'↑ '+pad(0)]:['skill','drive','special','lift'].map(label)
   const plan={joey:['Slow grab recovery',0,1,2],nick:['Vulnerable after a rush',1,0,3],landon:['Slow at close range',2,0,3],logan:['Watch your cooldowns',0,3,1]}[id]
   const kit=['skill','drive','special','lift']
-  el.querySelector('.matchup').textContent=plan[0]+'  •  '+plan.slice(1).map(i=>keys[i]+' '+kit[i]).join('   ')
+  el.querySelector('.matchup').textContent=data(id).blurb+'  •  '+keys[plan[1]]+' '+data(id).moves[kit[plan[1]]].title
  }
  card(p){
   const el=this.cards[p],id=this.picks[p],i=ids.indexOf(id),cpu=p&&S.mode==='cpu',dummy=p&&S.mode==='train'
   const player=cpu?'CPU':dummy?'DUMMY':'P'+(p+1),keys=S.mode==='pvp'?(I.connected(p)?I.padOptions.faces[I.padOptions.profiles[p].labels][0]:I.bindings.label(I.MAP[p].light[0])):I.connected(0)?I.padOptions.faces[I.padOptions.profiles[0].labels][0]:'ENTER'
   delete el.dataset.peek;el.style.cssText=style(id)
-  el.innerHTML='<div class="poster portrait '+((i>=2)!==!!p?'mirror':'')+'"></div><div class="edge"></div><div class="fighterText"><div class="identity">'+player+'　 /　 '+titles[i].toUpperCase()+'</div><h2>'+id+'</h2><div class="role">'+['Heavyweight grappler','Rushdown striker','Guitar brawler','Ranged specialist'][i]+'</div><button class="ready">'+(this.locks[p]?'✓　READY':keys+'　 /　 LOCK IN')+'</button></div><div class="matchup"></div><canvas width="256" height="160"></canvas>'
+  el.innerHTML='<div class="poster portrait '+((i>=2)!==!!p?'mirror':'')+'"></div><div class="edge"></div><div class="fighterText"><div class="identity">'+player+'　 /　 '+titles[i].toUpperCase()+'</div><h2>'+id+'</h2><div class="role">'+['Gravity bruiser','Momentum striker','Rhythm brawler','Tactical engineer'][i]+'</div><button class="ready">'+(this.locks[p]?'✓　READY':keys+'　 /　 LOCK IN')+'</button></div><div class="matchup"></div><canvas width="256" height="160"></canvas>'
   this.coaching(el,id,p);el.querySelector('.ready').onclick=()=>this.lock(p)
   const focus=this.locks[this.focus]?1-this.focus:this.focus
   this.focus=focus
@@ -370,7 +370,7 @@ class Menu extends Phaser.Scene{
   el.querySelector('.poster').classList.toggle('mirror',(i>=2)!==!!p)
   el.querySelector('h2').textContent=k
   el.querySelector('.identity').textContent=(p&&S.mode==='cpu'?'CPU':p&&S.mode==='train'?'DUMMY':'P'+(p+1))+'　 /　 '+titles[i].toUpperCase()
-  el.querySelector('.role').textContent=['Heavyweight grappler','Rushdown striker','Guitar brawler','Ranged specialist'][i]
+  el.querySelector('.role').textContent=['Gravity bruiser','Momentum striker','Rhythm brawler','Tactical engineer'][i]
   A.play('ui')
  }
  difficulty(n){let l=['easy','normal','hard'];S.level=l[(l.indexOf(S.level)+n+3)%3];save();this.card(1)}
@@ -437,6 +437,12 @@ class Hud extends Phaser.Scene{
  set(status,(f.meter===100?ult:'ULT '+Math.floor(f.meter))+'   /   '+(f.specialCd?'SP '+(f.specialCd/60).toFixed(1):'SP READY'))
  status.style.color=f.meter===100?'#ffd342':'white'
  let text=f.wall?(f.climb?'WALL CLIMB':'GRIP '+Math.ceil(f.grip*100/96)+'%'):f.kickTicks?'WALL JUMP':f.move?f.d.moves[f.move].title:f.cool.skill?'Mine '+(f.cool.skill/60).toFixed(1):f.cool.lift?'Shield '+(f.cool.lift/60).toFixed(1):''
+ const beat=f.clock%30
+ const passive=f.id==='joey'?(f.power?'ASCENDED '+(f.power/60).toFixed(1)+'s':'AURA '+f.charge):
+ f.id==='nick'?(f.charge>=60?'REDLINE ':'PACE ')+f.charge:
+ f.id==='landon'?(beat<5||beat>=26?'◆ BEAT ◆':'BEAT '+Math.ceil((26-beat)/6)):
+ (f.hot?'COOLING ':'HEAT ')+f.charge
+ text=text||passive
  set(this.moves[p],text);this.moves[p].hidden=!text
  if(this.tt[p]>0&&!--this.tt[p])set(this.shouts[p],'')
  })
