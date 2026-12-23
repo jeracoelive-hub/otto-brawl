@@ -67,7 +67,7 @@ class Midnight{
    let n=on?Math.floor(t/270+i*2)%6:0
    logo.setVisible(n<2).setAlpha(on?.78+.07*Math.sin(t*.12):.86)
    text.setVisible(n>=2)
-   if(n>=2)text.setText(['GLITCH\n// 01','REDLINE\nBOXING','LIVE!\nENCORE','NOVA\nTECH'][n-2]).setTint(0xffffff)
+   if(n>=2)text.setText(['ASCEND\n// 01','REDLINE\nBOXING','LIVE!\nENCORE','NOVA\nTECH'][n-2]).setTint(0xffffff)
   })
   if(!on)return
   if(s.M.arena==='train'){

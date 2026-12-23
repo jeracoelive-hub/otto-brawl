@@ -191,7 +191,7 @@
    const b=buses[k]=ctx.createGain();b.connect(master)
   }
   refresh()
-  loadSound(G.CALLS,installCalls);loadSound(G.DISTRICT,data=>{backing=data})
+  loadSound(G.CALLS,installCalls);loadSound(G.DISTRICT,data=>{backing=data;if(!loop&&['battle','final'].includes(track)){for(const note of playing)fade(note,ctx.currentTime);startLoop()}})
   if(G.AUDIO_URL){
    const fetchAudio=()=>fetch(G.AUDIO_URL).then(r=>r.json()).then(samples=>{Object.assign(bank,samples);decode()}).catch(()=>{addEventListener('pointerdown',fetchAudio,{once:true})})
    fetchAudio()

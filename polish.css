@@ -141,3 +141,4 @@
 #ui.reduce .embers,#ui.noParticles .embers{display:none}
 #ui.reduce .hub .fighter.picked .portrait,#ui.reduce .duel .poster{animation:none}
 @media(prefers-reduced-motion:reduce){#ui .embers{display:none}#ui .duel .poster,#ui .hub .fighter.picked .portrait{animation:none!important}}
+#ui .duel .matchup{white-space:normal;max-width:340px;font-size:14px;line-height:17px}#ui .duel.b .matchup{text-align:right}

@@ -10,8 +10,9 @@
     this.corrections++
     this.maxDepth=Math.max(this.maxDepth,this.pending.length)
    }
-   if(frame.ack==null||head?.seq==null)this.pending.shift()
-   else while(this.pending.length&&this.pending[0].seq<=frame.ack)this.pending.shift()
+   // Acknowledgements count input changes. Several ticks can share one sequence.
+   while(this.pending.length && this.pending[0].seq < frame.ack)this.pending.shift()
+   if(frame.ack==null||this.pending[0]?.seq==null||this.pending[0].seq===frame.ack)this.pending.shift()
    this.remote=frame.inputs[1-this.slot]
    this.rebuild(confirmed)
   }

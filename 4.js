@@ -53,7 +53,7 @@
         stop:heavy?8:4,stun:Math.min(21,10+damage),block:Math.min(13,5+Math.floor(damage/2)),lunge:heavy?1.6:1,pose:key,...extra})
     }
   }
-  let add=fighter('joey','The Ascendant','Hits and parries fuel 5s of Ascension',0xffaf36,1.81,1.01,4.25,.31,.19,.47,5.5,5.15,.275)
+  let add=fighter('joey','The Ascendant','Hit or parry to build Aura',0xffaf36,1.81,1.01,4.25,.31,.19,.47,5.5,5.15,.275)
   add('jab','Divine Pressure',5,4,10,7,[0,-19,21,-5],[.8,0],{next:{light:'jab2',heavy:'kick'}})
   add('jab2','Compression',4,4,13,9,[1,-20,24,-4],[2,0],{next:{heavy:'kick'}})
   add('kick','Worldbreaker',16,5,23,17,[-3,-25,29,1],[3.25,3.3])
@@ -83,7 +83,7 @@
   add('dive','Axe Kick',5,6,11,11,[-5,-14,17,12],[2,3],{meteor:4.7,pose:'kick'})
   add('ascend','Skybreaker',3,8,16,9,[-10,-28,15,0],[1,4],{boost:7.35,pose:'lift'})
   add('ultimate','Zero to Hundred',12,9,24,24,[-12,-27,26,1],[4.5,3],{double:true,rush:4,stop:9})
-  add=fighter('landon','The Headliner','Strike on the beat for longer reach',0xff4ca9,2.14,1.01,5,.41,.22,.28,5.9,5.1,.28)
+  add=fighter('landon','The Headliner','On beat = extra reach',0xff4ca9,2.14,1.01,5,.41,.22,.28,5.9,5.1,.28)
   add('jab','Soundcheck',6,5,10,6,[1,-19,26,-6],[1,0],{next:{light:'jab2'}})
   add('jab2','Upstroke',5,6,12,7,[1,-27,25,-5],[1,0],{next:{heavy:'kick'}})
   add('kick','Amp Breaker',13,6,20,15,[-5,-29,32,1],[2.8,4])
@@ -98,7 +98,7 @@
   add('dive','Bass Drop',7,8,17,13,[-18,-12,18,15],[2,3],{meteor:4,pose:'drive'})
   add('ascend','Crowd Surf',5,8,11,7,[-22,-27,22,0],[2,3],{pose:'lift',boost:6.75})
   add('ultimate','Final Encore',23,9,24,27,[-52,-33,52,2],[3.8,4.3],{stop:12,slam:true})
-  add=fighter('logan','The Architect','Tech builds heat. Cool off at 100',0x42dfff,2.02,1.02,5.2,.39,.29,.43,5.6,5.5,.27)
+  add=fighter('logan','The Architect','Tech overheats at 100',0x42dfff,2.02,1.02,5.2,.39,.29,.43,5.6,5.5,.27)
   add('jab','Plasma Cannon',6,3,14,6,null,[1,0],{shot:'bolt',heat:22})
   add('jab2','Pulse Gauntlet',4,3,10,6,[0,-19,18,-5],[1,0])
   add('kick','Rail Impact',12,4,19,14,[0,-21,26,-2],[3.5,3])
