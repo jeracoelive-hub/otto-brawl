@@ -86,6 +86,7 @@
       if(!G.LAB)Audio8.ambience(true)
  if(S.mode==='train'){
  const drill=e=>{if(this.paused||e.repeat)return
+ if(e.code.startsWith('Digit')&&Object.values(G.Input.MAP[0]).some(keys=>keys.includes(e.code))&&!e.altKey)return
  if(e.code==='Digit1'&&e.shiftKey&&!this.take){
   G.Input.bindings.flush();this.route=!this.route;this.lesson=null;this.playback=this.rec=false;this.resetDrill();return
  }

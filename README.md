@@ -11,6 +11,8 @@ Choose **Custom**, select a fighter, choose the stage and number of wins, then *
 **Practice last 5s** on the scorecard puts your controls into a local copy of the exchange. The rival repeats recorded inputs. In local versus the losing side gets the retry. Press 1 to retry again. Practice never submits a rating. In Training, Shift + 2 opens the browser's last compatible completed round from the losing side.
 
 ## Controls
+ 
+Choose P1 or P2 Keyboard, click a primary key and press or click its replacement. An occupied key swaps assignments. Review both layouts and select Save changes. For a number assigned to P1, hold Alt with that digit to use the training command.
 
 Use Controls → Controller → Customize to swap two actions, adjust dead zone and flick thresholds, or change symbols. Controller changes save immediately per slot in this browser. Menu confirm and back stay on the bottom and right buttons. Keyboard edits use Save changes. Online play uses slot one.
 

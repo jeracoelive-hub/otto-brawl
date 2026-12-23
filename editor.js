@@ -11,13 +11,13 @@ function controls(back,where=root){
  const pad=I.padOptions
  const actions=['Attack','Special','Jump 1','Jump 2','Grab 1','Grab 2','Shield 1','Shield 2','Dash','Ultimate']
  let config=false,slot=0,swap=null
- let gamepad=I.connected(0)
+ let gamepad=false
  const names=Object.fromEntries(groups.flatMap(g=>g.slice(1)))
  let draft=JSON.parse(JSON.stringify(I.MAP)),player=0,target=null,discard=false
  K.flush()
  page(`<section id="keyStudio" aria-label="Controls">
  <header><div><small>OTTO BRAWL　 /　 CONTROLS</small><h1>KEY <em>BINDINGS</em></h1></div>
- <nav><button data-p="0">Player 1 <span>+ Online</span></button><button data-p="1">Player 2 <span>Local</span></button><button data-act="guide">Controller<span>Guide + setup</span></button></nav></header>
+ <nav><button data-p="0">P1 Keyboard <span>+ Online</span></button><button data-p="1">P2 Keyboard <span>Local</span></button><button data-act="guide">Controller<span>Guide + setup</span></button></nav></header>
  <div class="padTune" hidden>
  <div class="padButtons">${actions.map((a,i)=>`<button data-swap="${i}">${a}<span></span></button>`).join('')}</div>
  <div class="padTools">${['slot','zone','flick','labels','restore'].map(k=>`<button data-tune="${k}"></button>`).join('')}</div>
@@ -35,6 +35,16 @@ function controls(back,where=root){
  const buttons=[...panel.querySelectorAll('button')]
  const cancel=panel.querySelector('[data-act=cancel]')
  const save=panel.querySelector('[data-act=save]')
+ const picker=document.createElement('div')
+ picker.id='keyPicker';picker.hidden=true
+ picker.setAttribute('role','dialog');picker.setAttribute('aria-label','Choose a key')
+ const rows=['1234567890'.split('').map(x=>'Digit'+x),...['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'].map(row=>row.split('').map(x=>'Key'+x)),
+  ['ShiftLeft','Space','ShiftRight','ArrowLeft','ArrowUp','ArrowDown','ArrowRight'],
+  ['Semicolon','Comma','Period','Slash','Quote','Minus','Equal','BracketLeft','BracketRight','Backslash'],
+  '1234567890'.split('').map(x=>'Numpad'+x)]
+ picker.innerHTML='<div><h2></h2><p role="status"></p>'+rows.map(row=>'<div>'+row.map(k=>'<button type="button" data-pick="'+k+'">'+K.label(k)+'</button>').join('')+'</div>').join('')+'<div><button data-pick="Delete">Clear alternate</button><button data-pick="Escape">Cancel</button></div></div>'
+ panel.append(picker)
+ picker.onclick=e=>{const code=e.target.closest('button')?.dataset.pick;if(code)panel.handle({code});else if(e.target===picker)leave()}
  const dirty=()=>JSON.stringify(draft)!==JSON.stringify(I.MAP)
  function draw(msg,success=false){
   panel.querySelector('.padView').hidden=!gamepad||config
@@ -61,6 +71,17 @@ function controls(back,where=root){
   panel.querySelector('[data-act=reset]').hidden=gamepad
   save.hidden=gamepad&&!dirty()
   panel.listening=!!target
+  picker.hidden=!target
+  if(target){
+   picker.querySelector('h2').textContent='P'+(player+1)+' / '+names[target.dataset.key]+(+target.dataset.slot?' • Alternate':' • Primary')
+   picker.querySelector('p').textContent=msg||'Press a key or click below. Assigned keys swap when editing a primary.'
+   for(const b of picker.querySelectorAll('button')){
+    const k=b.dataset.pick
+    b.hidden=k==='Delete'&&!+target.dataset.slot
+    b.classList.toggle('assigned',draft.some(row=>Object.values(row).some(v=>v.includes(k))))
+    b.classList.toggle('current',draft[player][target.dataset.key][+target.dataset.slot]===k)
+   }
+  }
   panel.dataset.player=player
   for(const b of buttons){
    const {p,key,slot}=b.dataset
@@ -108,7 +129,7 @@ function controls(back,where=root){
   }
   if(act==='guide'||p!=null){config=false;swap=null}
   discard=false
-  if(key){target=target===b?null:b;draw(target?'Press a key for '+names[key]+'.':'');return}
+  if(key){target=target===b?null:b;draw();return}
   target=null
   if(p!=null){player=+p;gamepad=false}
   if(act==='guide')gamepad=true
@@ -119,7 +140,7 @@ function controls(back,where=root){
    draw(next?'Saved • Flick up to jump.':'Saved • Up aims attacks without jumping.');return
   }
   if(act==='reset'){draft=K.defaults();draw('Default keys staged for both players. Save to apply.');return}
-  if(act==='save'){
+  if(act==='save'){if(target)return;
    try{K.save(draft)}catch{draw('Storage unavailable. Allow site storage to save.');return}
    A.play('confirm');draw('Both layouts are active. Press Esc to return.',true);cancel.focus();return
   }
@@ -128,20 +149,16 @@ function controls(back,where=root){
  buttons.forEach(b=>b.onclick=()=>click(b))
  function bind(code){
   const {key,slot}=target.dataset
-  const keys=draft[player][key]
+  const keys=draft[player][key];let msg='Press Save changes to apply.'
   if(code==='Delete'||code==='Backspace'){
    if(!+slot)return draw('A primary key is required. Choose a new key.')
    keys.splice(1)
   }else{
-   if(!K.allowed(code))return draw('Reserved key. Try a letter, arrow, Shift, Space or numpad.')
-   if(keys[+slot]!==code){
-    for(const [p,row] of draft.entries())for(const [a,codes] of Object.entries(row)){
-     if(codes.includes(code))return draw(K.label(code)+' belongs to P'+(p+1)+' • '+names[a]+'. Choose another key.')
-    }
-    keys[+slot]=code
-   }
+   const {error,changed}=K.assign(draft,player,key,+slot,code)
+   if(error)return draw(error)
+   if(changed)msg=K.label(code)+' → '+names[key]+' • P'+(changed.p+1)+' '+names[changed.id]+' '+(changed.replacement?'→ '+K.label(changed.replacement):'alternate cleared')
   }
-  target=null;draw()
+  const from=target;target=null;draw(msg);from.focus()
  }
  function move(d){
   const active=document.activeElement

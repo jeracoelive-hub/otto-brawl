@@ -9,6 +9,9 @@ const read=f=>fs.readFileSync(f,'utf8')
 const source=name=>read(name+'.js').replace(/\/\*@([a-z]+)\*\//g,(_,n)=>read(n+'.js'))
 const assets=JSON.parse(scripts[2].split('window.ASSETS=')[1].split(';window.')[0])
 assets.wallArt=scripts[13].match(/'wallArt','([^']+)'/)[1]
+for(const [id,file] of Object.entries({nick:'nick',wallArt:'nick-wall',nickPortrait:'nick-portrait'})){
+ assets[id]='data:image/webp;base64,'+fs.readFileSync(file+'.webp').toString('base64')
+}
 const bank=scripts[8].match(/bank=(.*),clips=/)[1]
 const score=scripts[8].match(/const library=(.*)/)[1]
 fs.mkdirSync('web',{recursive:true})

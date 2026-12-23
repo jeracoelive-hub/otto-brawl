@@ -7,10 +7,11 @@ try{let data=JSON.parse(localStorage.getItem(prefs)||'{}');for(let [k,,v=[false,
 const ui=()=>{if(root){root.classList.toggle('reduce',S.reduce);root.classList.toggle('contrast',S.contrast)}}
 function save(){ui();A.refresh();try{localStorage.setItem(prefs,JSON.stringify(Object.fromEntries(groups.map(([k])=>[k,S[k]]))))}catch{}}
 const data=id=>C.fighters[id],name=id=>id.toUpperCase(),titles=['The Glitch','The Speedster','The Rockstar','The Technician']
-const style=id=>'--pos:'+(ids.indexOf(id)>1?'100%':'0%')+' '+(ids.indexOf(id)%2?'100%':'0%')+';--c:#'+data(id).color.toString(16).padStart(6,'0')
+const style=id=>(id==='nick'?'--art:var(--nickFace);--fit:100% 100%;--align:center;':'')+'--pos:'+(ids.indexOf(id)>1?'100%':'0%')+' '+(ids.indexOf(id)%2?'100%':'0%')+';--c:#'+data(id).color.toString(16).padStart(6,'0')
 const $=sel=>root.querySelector(sel),all=sel=>[...root.querySelectorAll(sel)]
 function setup(){
  if(!root)return
+ root.style.setProperty('--nickFace','url("'+ASSETS.nickPortrait+'")')
  for(let k of ['night','city','brand'])root.style.setProperty('--'+k,'url("'+ASSETS[k==='brand'?'logo':k]+'")')
  function resize(){root.style.transform='translate(-50%,-50%) scale('+Math.min(innerWidth/1280,innerHeight/720)+')'}
  
