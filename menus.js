@@ -314,7 +314,7 @@ function hub(menu,screen){
   const rows=[...modes.map(k=>[k]),['pvp','cpu','train',...(N.online?['profile']:[]),'controls','settings']]
   const key=cur.dataset.go,r=rows.findIndex(row=>row.includes(key))
   if(r<0)return
-  const dest=dy?rows[r+dy]?.[r===2?1:0]:r===3?rows[r][rows[r].indexOf(key)+dx]:dx>0?'train':null
+  const dest=dy?rows[r+dy]?.[r+dy===3?1:0]:r===3?rows[r][rows[r].indexOf(key)+dx]:dx>0?'train':null
   if(dest){A.play('ui');mark(buttons.find(b=>b.dataset.go===dest))}
   return
  }
