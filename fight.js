@@ -77,7 +77,7 @@
     create() {
       G.Bench?.start();this.M = G.Match.create(S.ids.slice(),S.target||C.rules.roundsToWin,S.arena); this.acc = 0; this.paused = false; this.debug = false; this.tickNo = 0; this.manual = false;
       this.networkDebug=new URLSearchParams(location.search).has('netstats')
-      this.resetProjection()
+      this.impact=null;this.motion=[];this.resetProjection()
       this.ahead=0;this.awaitSync=false;this.pendingEdges={}
       this.tape=new Timeline.Tape();this.clip=null;this.take=S.practice;S.practice=null
       this.route=false;this.tech=false;this.lesson=null;this.showMoves=false;this.guardAfter=false;this.advance=false
@@ -196,6 +196,7 @@
  }
  }
  if(S.mode!=='train')this.tape.record(this.M,inputs)
+ if(S.mode!=='online')this.motion=fs.map(f=>({x:f.x,y:f.y,state:f.state,dir:f.dir}))
  G.Match.step(this.M, inputs, events)
  if(S.mode!=='train'&&live&&this.M.phase==='ko')this.clip=this.tape.finish(this.M)
  if(S.mode==='train'&&this.M.phase==='ko'){if(this.take)this.restoreTake();else this.resetDrill();return}
@@ -218,6 +219,13 @@
       if(events.some(e=>['hit','guardbreak','ringout'].includes(e.type)))this.camera.shake*=S.shake
       if(round!==this.M.round)for(let em of [this.sparks,this.gore,this.dust,this.blockFx])em.killAll()
       if(!S.shake||S.reduce)this.camera.shake=0;this.camera.update(this.M.fighters, this.M.round !== round);
+      if(round!==this.M.round||S.reduce||!S.shake||this.M.phase!=='fight'||shift>=0)this.impact=null
+      if(this.impact){
+       const k=this.impact,weight=[1,.63,.22,-.22,-.29,-.14,0][k.age++]
+       const c=this.cameras.main
+       c.scrollX+=k.x*weight;c.scrollY+=k.y*weight
+       if(k.age>=7)this.impact=null
+      }
     }
     onEvent(e) {
       const hud = this.scene.get('Hud'), A = G.Audio8, f = e.f;
@@ -239,7 +247,10 @@
       if (e.type === 'hit') {
          this.sparks.explode(S.reduce?3:e.heavy ? 18 : 8, e.x, e.y);
         if (S.blood) this.gore.explode(e.dead ? 40 : e.heavy ? 12 : 4, e.x, e.y);
-        this.camera.shake = e.dead ? 8 : e.heavy ? 5 : 1.2;
+        // A short kick along the confirmed launch vector, then a smaller rebound.
+        const force=(e.heavy?2.5:e.counter?1.55:.72)*S.shake
+        const vx=f.vx||e.by.dir,vy=f.ground?0:f.vy,len=Math.hypot(vx,vy)
+        this.impact=S.reduce?null:{x:vx*force/len,y:vy*force/len,age:0}
         if (e.combo > 1 && hud.combo) hud.combo(e.by.slot, e.combo);
       }
       else if (e.type === 'blocked') {  this.blockFx.explode(7, e.x, e.y); }
@@ -300,7 +311,7 @@
         this.tick(frame.inputs);n.tick=frame.tick
         n.ack=frame.ack
         if(frame.check&&frame.check!==Timeline.checksum(this.M)){n.mismatches++;resync();break}
-        this.projection?.confirm(frame,this.M)
+        this.projection?.confirm(frame,this.M,i<7&&n.frames.length>0&&this.M.phase!=='over')
        }
        if(this.projection&&this.M.phase!=='fight'){this.projection.pending=[];this.projection.view=null;this.pendingEdges={};this.ahead=0}
        if(this.projection&&this.M.phase==='fight'){
@@ -336,7 +347,15 @@
         if(display!==this.M&&p!==Arena.slot)f=this.M.fighters[p]
         const v = this.views[p], d = f.d, frame = F.frameOf(f), flip = f.dir < 0;
         const ox = d.anchor[0] / d.frame[0], oy = d.anchor[1] / d.frame[1];
-        const x = Math.round(f.x), y = Math.round(f.y) + (d.lift[frame] || 0) + ((d.drop || {})[frame] || 0);
+        // Sub-tick movement is visual only. Never interpolate contacts or teleports.
+        const prev=this.motion?.[p]
+        const smooth=prev&&this.game.loop.actualFps>75&&!S.reduce&&!this.debug&&!this.paused&&!this.manual&&!this.M.hitstop&&this.M.phase==='fight'&&
+          !f.wall&&!f.rage&&!(f.shift>=0)&&prev.state===f.state&&prev.dir===f.dir&&
+          ['run','air','dash'].includes(f.state)&&Math.abs(f.x-prev.x)<10&&Math.abs(f.y-prev.y)<12
+        const alpha=smooth?Math.min(1,this.acc/STEP):1
+        const x=smooth?prev.x+(f.x-prev.x)*alpha:f.x
+        const foot=smooth?prev.y+(f.y-prev.y)*alpha:f.y
+        const y = foot + (d.lift[frame] || 0) + ((d.drop || {})[frame] || 0);
         // knockdowns and blood-off use the blood-free copy of the sheet
         const sheet = d.clean && (!S.blood || f.state === 'down') ? d.clean : d.sheet;
         for (const [s, key] of [[v.body, sheet], [v.fx, d.fx]]) {
@@ -365,7 +384,7 @@
         const floor = C.arenas[this.M.arena].filter(q => f.x > q.x && f.x < q.x + q.w && q.y >= f.y - 1).map(q => q.y).sort((a, b) => a - b)[0];
         const fade=1/(1+Math.max(0,(floor||y)-y)*.02)
         v.shadow.setVisible(floor !== undefined).setPosition(x,floor||0).setScale(fade).setAlpha(.45*fade)
-        v.tag.setPosition(x, Math.round(f.y) + d.hurtbox[1] - 16).setVisible(f.state !== 'dead');
+        v.tag.setPosition(x, foot + d.hurtbox[1] - 16).setVisible(f.state !== 'dead');
         const cam=this.cameras.main,hw=cam.width/(2*cam.zoom),hh=cam.height/(2*cam.zoom)
         const dx=x-this.camera.x,dy=y-14-this.camera.y
         const off=Math.abs(dx)>hw||Math.abs(dy)>hh

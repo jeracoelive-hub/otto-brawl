@@ -4,7 +4,7 @@
   constructor(slot,limit=6){
    this.slot=slot;this.limit=limit;this.pending=[];this.corrections=0;this.maxDepth=0;this.remote={}
   }
-  confirm(frame,confirmed){
+  confirm(frame,confirmed,defer=false){
    const head=this.pending[0]
    if(head&&head.hash!==this.position(confirmed)){
     this.corrections++
@@ -14,7 +14,7 @@
    while(this.pending.length && this.pending[0].seq < frame.ack)this.pending.shift()
    if(frame.ack==null||this.pending[0]?.seq==null||this.pending[0].seq===frame.ack)this.pending.shift()
    this.remote=frame.inputs[1-this.slot]
-   this.rebuild(confirmed)
+   if(!defer)this.rebuild(confirmed)
   }
   rebuild(m){
    // Copy mutable state only. Definitions and arena geometry are shared read-only.
