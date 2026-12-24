@@ -19,3 +19,24 @@ for(const slot of [0,1])for(let burst=1;burst<=8;burst++){
  assert.deepEqual(a.pending,b.pending)
 }
 console.log('Both slots, 1–8 confirmations: identical views with one rebuild')
+const data=new Map()
+global.localStorage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)}
+require('./mastery.js')
+const stats=[{parry:1,special:3},{best:3,ultimate:1}]
+const match=()=>({phase:'over',winner:1,ids:['joey','nick']})
+const m=match()
+assert.deepEqual(Mastery.award(m,'train',0,stats),[])
+assert.deepEqual(Mastery.award({...m,phase:'fight'},'cpu',0,stats),[])
+for(let i=0;i<2;i++)Mastery.award(m,'online',1,stats)
+assert.equal(Mastery.read('nick').xp,45)
+assert.equal(Mastery.read('joey').xp,0)
+Mastery.award(match(),'cpu',0,stats)
+assert.equal(Mastery.read('nick').xp,45)
+assert.equal(Mastery.read('joey').xp,30)
+assert.equal(Mastery.award({...match(),ids:['nick','nick']},'pvp',0,stats).length,1)
+for(let i=0;i<5;i++)Mastery.award({...match(),ids:['logan','landon']},'pvp',0,stats)
+assert.equal(Mastery.read('landon').title,'Encore')
+assert.equal(Mastery.read('logan').xp,150)
+global.localStorage=null
+assert.equal(Mastery.award(match(),'online',0,stats)[0].saved,false)
+console.log('Mastery, challenge XP, title, mirror, exclusions and unavailable storage passed')

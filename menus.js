@@ -261,6 +261,7 @@ function hub(menu,screen){
  const back=()=>{if(wait)N.cancel();else{N.invite=null;menu.show('title')}}
  function pick(k){
  N.pick=k;$('.intel').textContent=data(k).blurb;$('.loadout').innerHTML=['special','ultimate'].map(n=>'<span>'+data(k).moves[n].title+'</span>').join('');$('#chosen').textContent=k;$('#subtitle').textContent=titles[ids.indexOf(k)].toUpperCase()+(index===1&&N.online?'　 /　 '+N.rating+' ELO':'')
+ const xp=G.Mastery.read(k);$('#subtitle').textContent+='   •   LV '+xp.level+'   '+xp.xp%100+'/100 XP';$('.intel').textContent+='   •   '+(xp.title||xp.goal+' +10 XP')
  for(const b of all('.fighter'))b.classList.toggle('picked',b.dataset.go===k)
  }
  if(!home&&!wait)pick(N.pick)
@@ -485,6 +486,8 @@ class Hud extends Phaser.Scene{
  const reason=loser.out?(loser.jumps>0?'P'+(2-p)+' went out with a jump left.':!loser.riseUsed?'P'+(2-p)+' went out with rising recovery available.':'P'+(2-p)+' spent both jump and rising recovery.'):'Time • '+m.fighters[p].damage+'% vs '+loser.damage+'%'
  const summary=document.createElement('div')
  summary.className='verdict';summary.textContent=reason
+ const earned=G.Mastery.award(m,S.mode,N.slot,st)
+ for(const a of earned){const line=document.createElement('div');line.style.cssText='color:#ffdb79;font:bold 15px Arial;margin-top:4px';line.textContent=name(a.id)+(a.saved?'   +'+a.gain+' XP   •   LV '+a.level+'   '+a.xp%100+'/100'+(a.title?'   •   '+(a.unlocked?'NEW ':'')+a.title:''):'   •   Progress could not be saved');summary.append(line)}
  $('.scorecard .list').before(summary)
  const note=document.createElement('div');note.id='rematchNote';$('.scorecard').append(note)
  function dismiss(){if(online){N.asking=false;N.send('dismiss')}}
