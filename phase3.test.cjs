@@ -40,3 +40,31 @@ assert.equal(Mastery.read('logan').xp,150)
 global.localStorage=null
 assert.equal(Mastery.award(match(),'online',0,stats)[0].saved,false)
 console.log('Mastery, challenge XP, title, mirror, exclusions and unavailable storage passed')
+require('./finish.js')
+for(const id of Object.keys(CFG.fighters)){
+ const f=Fighter.create(id,0)
+ for(const [key,m] of Object.entries(f.d.moves)){
+  const poses=CLIPS[id][key]
+  Fighter.startMove(f,key)
+  assert.equal(poses.length,8)
+  f.t=m.wind
+  assert.equal(Fighter.frameOf(f),poses[3])
+  f.t=m.total-1
+  assert.equal(Fighter.frameOf(f),poses[7])
+ }
+}
+for(const arena of ['roof','train']){
+ const m=Match.create(['joey','logan'],1,arena),r=new Finish()
+ m.phase='fight'
+ for(let i=0;i<60;i++){m.fighters[0].x=i;r.record(m)}
+ assert.equal(r.history.length,40)
+ m.phase='ko';m.timer=170;m.wins[1]=1;r.end(m,1);assert.equal(r.start,null)
+ m.fighters[0].out=true;r.end(m,-1);assert.equal(r.start,null)
+ r.end(m,1)
+ const state=Timeline.snapshot(m)
+ assert.equal(r.sample(m),null)
+ assert.equal(r.sample({...m,timer:157})[0].x,20.5)
+ assert.equal(r.sample({...m,timer:78}),null)
+ assert.equal(Timeline.snapshot(m),state)
+}
+console.log('56 attack clips, contact frames, recovery and bounded instant replay passed')

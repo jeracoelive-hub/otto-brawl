@@ -77,7 +77,7 @@
     create() {
       G.Bench?.start();this.M = G.Match.create(S.ids.slice(),S.target||C.rules.roundsToWin,S.arena); this.acc = 0; this.paused = false; this.debug = false; this.tickNo = 0; this.manual = false;
       this.networkDebug=new URLSearchParams(location.search).has('netstats')
-      this.impact=null;this.motion=[];this.resetProjection()
+      this.finish=new G.Finish();this.impact=null;this.motion=[];this.resetProjection()
       this.ahead=0;this.awaitSync=false;this.pendingEdges={}
       this.tape=new Timeline.Tape();this.clip=null;this.take=S.practice;S.practice=null
       this.route=false;this.tech=false;this.lesson=null;this.showMoves=false;this.guardAfter=false;this.advance=false
@@ -195,6 +195,7 @@
   if(a.state==='down'&&a.ground&&a.t>0&&a.stun===1)a.vx=2.5*dir
  }
  }
+ if(live&&!S.reduce&&S.mode!=="train"&&this.M.wins.some(w=>w===this.M.target-1))this.finish.record(this.M)
  if(S.mode!=='train')this.tape.record(this.M,inputs)
  if(S.mode!=='online')this.motion=fs.map(f=>({x:f.x,y:f.y,state:f.state,dir:f.dir}))
  G.Match.step(this.M, inputs, events)
@@ -260,7 +261,7 @@
       else if (e.type === 'dash') {  this.dust.explode(6, f.x, f.y - 2); }
       else if (e.type === 'ringout') {  this.camera.shake = 9; this.sparks.explode(30, Math.max(0, Math.min(C.stage.w, f.x)), Math.min(C.stage.h - 4, f.y)); }
       else if (e.type === 'fight') { A.play('fight'); hud.fightT = 40; }
-      else if (e.type === 'roundover') A.play('roundover');
+      else if (e.type === "roundover"){this.finish.end(this.M,e.winner);A.play("roundover")}
       else if (e.type === 'matchover') {
         Audio8.ambience(false);const who = S.mode === 'cpu' && e.winner === 1 ? 'CPU' : 'PLAYER ' + (e.winner + 1);
         hud.openMenu(who + ' WINS  ' + this.M.wins[e.winner] + '-' + this.M.wins[1 - e.winner], [
@@ -402,6 +403,7 @@
         }
       });
       this.city.paint();this.art.draw();this.rageArt.draw(display);if(G.LAB)return;const hud = this.scene.get('Hud'); if (hud.g && !this.paused && this.M.phase !== 'over') hud.draw(this.M, ['P1', S.mode === 'cpu' ? 'CPU' : 'P2']);
+      this.finish.draw(this,S.reduce||this.paused?null:this.finish.sample(this.M))
     }
   }
 

@@ -173,7 +173,7 @@
    if(e.type==='swing'&&e.f.move==='ultimate'){carve(.4,.13);cue('inhale',e.f,.36,1.48,'voices')}
    if(e.type==='ringout'){carve(.42,.18);cue('collapse',e.f,.79,.92)}
    if(e.type==='hit'&&e.by.move==='ultimate'){carve(.55,.14);cue('floor',e.f,.86,1);cue('black',e.f,.55,.97)}
-   else if(e.type==='hit'&&e.heavy){carve(.19);cue('black',e.f,.37,1.22)}
+   else if(e.type==='hit'&&e.heavy){carve(.19);cue(clips.knockout?'knockout':'black',e.f,.43,1.12)}
    if(e.type==='grip')cue('skid',e.f,.44,1.45,'movement')
    if(e.type==='climb'||e.type==='spring'){cue('rise',e.f,.43,1.2,'movement');voice(e.f,'ex',.36)}
    if(e.type==='guardbreak')cue('crash',e.f,.39,1.28);if(e.parried)cue('hat',e.f,.42,.78);if(e.type==='jump'&&e.air)cue('swipe',e.f,.15,1.5,'movement');if(e.type==='dash')cue('cloth',e.f,.23,1.35,'movement');if(e.type==='land'&&!e.f.soft)cue('pedal',e.f,.2,1.4,'movement');if(e.type==='fight'){A.song(final?'final':'battle');A.say('fight',7);quietUntil=ctx.currentTime+1}
@@ -181,6 +181,7 @@
     A.song('win');A.say(G.Settings.mode==='cpu'?(e.winner?'loss':'win'):'w'+(e.winner+1),7)
    }
    if(e.type==='roundover'){
+    if(e.winner>=0&&m.wins[e.winner]>=m.target&&m.fighters[1-e.winner].out)cue('knockout',null,.72,.79)
     A.song('');A.say(m.fighters.some(f=>f.out)?'out':m.clock<=0?'time':'ko',7)
     if(e.winner>=0&&m.fighters[e.winner].damage===0)A.say('perfect',6,true)
    }
@@ -223,6 +224,7 @@
   }
   refresh()
   if(G.RAGE_WAV)loadSound(G.RAGE_WAV,b=>{rageBuffer=b;A.rageSync(shiftFrame)})
+  if(G.KNOCKOUT)loadSound(G.KNOCKOUT,data=>{clips.knockout=data})
   loadSound(G.CALLS,installCalls)
   loadSound(G.ANGEL,data=>{lobby=data;musicReady()})
   loadSound(G.DISTRICT,data=>{backing=data;musicReady()})

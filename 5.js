@@ -278,7 +278,7 @@ function emit(f,m,foe){
  let m=f.d.moves[f.move],last=m.wind+3,t=0
  if(m.grab&&f.contact)return get('throw',(f.t-m.wind)/3)
  for(let fr of m.frames){t+=fr[1];if(fr[2])last=t}
- return get(f.move,f.t<m.wind?3*f.t/m.wind:f.t<last?3+2*(f.t-m.wind)/(last-m.wind):5+2*(f.t-last)/Math.max(1,m.total-last))
+ return get(f.move,f.t<m.wind?3*f.t/m.wind:f.t<last?3+2*(f.t-m.wind)/(last-m.wind):5+(G.CLIPS[f.id][f.move].length-5)*(f.t-last)/Math.max(1,m.total-last))
  }
  if(f.state==='hit'&&f.broken)return f.t<8?get('break',f.t/2):f.stun<9?get('guardRecover',(8-f.stun)/2):get('stun')
  if(f.state==='hit'&&f.heavyHit)return get('heavyhurt',f.t/3)

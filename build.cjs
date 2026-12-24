@@ -41,10 +41,10 @@ function build(web){
    const bytes=fs.readFileSync(name+'.ogg')
    return web?resource(bytes,'ogg'):'data:audio/ogg;base64,'+bytes.toString('base64')
  }
- out[8]='window.RAGE_WAV='+JSON.stringify('data:audio/wav;base64,'+fs.readFileSync('joey_transformation_audio_mix.wav').toString('base64'))+';window.CALLS='+JSON.stringify(sound('calls'))+';window.ANGEL='+JSON.stringify(sound('angel'))+';window.DISTRICT='+JSON.stringify(sound('district'))+';window.SOUND_BANK='+(web?'null':bank)+';window.AUDIO_URL='+JSON.stringify(web?resource(bank,'json'):null)+';window.SCORE='+score+';'+source('audio')
+ out[8]='window.RAGE_WAV='+JSON.stringify('data:audio/wav;base64,'+fs.readFileSync('joey_transformation_audio_mix.wav').toString('base64'))+';window.CALLS='+JSON.stringify(sound('calls'))+';window.KNOCKOUT='+JSON.stringify(sound('knockout'))+';window.ANGEL='+JSON.stringify(sound('angel'))+';window.DISTRICT='+JSON.stringify(sound('district'))+';window.SOUND_BANK='+(web?'null':bank)+';window.AUDIO_URL='+JSON.stringify(web?resource(bank,'json'):null)+';window.SCORE='+score+';'+source('audio')
  out[10]=source('mastery')+';'+source('metrics')+';'+source('drills')+';'+source('lab')+';'+source('menus')
  out[11]=source('stage')
- out[13]=source('rage')+';'+source('fight')
+ out[13]=source('finish')+';'+source('rage')+';'+source('fight')
  let i=0
  const shell=web?html.replace('<title>OTTO BRAWL • Arena</title>',`<title>Play Otto Brawl Online – 1v1 Arena</title>
 <link rel="canonical" href="https://otto-brawl-midnight.onrender.com/">

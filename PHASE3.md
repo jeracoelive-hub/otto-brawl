@@ -9,3 +9,6 @@ Base f734df2 on backup/before-phase-3. Work stays on phase-3 until playtested.
 - Fighter XP on completed CPU, local and online matches. One award per distinct local fighter. The CPU and remote player never earn local XP. Training is excluded.
 - 20 base XP, 15 for winning, 10 for completing the selected fighter challenge. 100 XP per level. Unique title at level 3. Stored in browser localStorage per fighter, shared on this browser. No effect on ranked ratings.
 - Run node build.cjs before tests. Check match reports, the mode selection panel and keyboard/controller navigation visually before promoting. No production or preview deployment yet.
+
+## Checkpoint 3
+All 56 attack clips have a separate recovery timing slot, reusing the existing sprite library. Collision timing is unchanged. A short original knockout sample plays on heavy contact and match-winning ring-outs. A 40-pose ring buffer shows the last movement at half speed during the existing KO timer. This is a pose replay without projectiles or particles. Reduced motion disables it.
