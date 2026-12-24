@@ -12,3 +12,6 @@ Base f734df2 on backup/before-phase-3. Work stays on phase-3 until playtested.
 
 ## Checkpoint 3
 All 56 attack clips have a separate recovery timing slot, reusing the existing sprite library. Collision timing is unchanged. A short original knockout sample plays on heavy contact and match-winning ring-outs. A 40-pose ring buffer shows the last movement at half speed during the existing KO timer. This is a pose replay without projectiles or particles. Reduced motion disables it.
+
+## Checkpoint 4
+Online account XP is computed by the server from confirmed match events. Guest, CPU and local play retain separate browser XP. The server never imports client totals. Disconnects, forfeits and Training do not grant account XP. Run node integration.cjs for two-client private rooms, XP and database restore. Keep the SQLite database on persistent storage before advertising lasting progress. No hosting plan or deployment has changed.

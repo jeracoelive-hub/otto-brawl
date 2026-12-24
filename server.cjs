@@ -47,8 +47,13 @@ const games=new Set(),waiting=new Set(),rooms=new Map(),busy=new Set()
 function send(p,type,data={}){
  if(p.readyState!==1)return
  if(p.bufferedAmount>256000)return p.terminate()
+ if(type==='hello'&&p.name)data.mastery=Object.fromEntries(xpRows.all(p.token).map(row=>[row.fighter,row.xp]))
  p.send(JSON.stringify({type,...data}))
 }
+require('./mastery.js')
+db.exec('CREATE TABLE IF NOT EXISTS fighter_xp(token TEXT NOT NULL,fighter TEXT NOT NULL,xp INTEGER NOT NULL,PRIMARY KEY(token,fighter))')
+const xpRows=db.prepare('SELECT fighter,xp FROM fighter_xp WHERE token=?')
+const awardXP=db.prepare('INSERT INTO fighter_xp VALUES(?,?,?) ON CONFLICT(token,fighter) DO UPDATE SET xp=xp+excluded.xp RETURNING xp')
 const account=require('./accounts.cjs')(db,send,get)
 db.exec('CREATE TABLE IF NOT EXISTS settled(id TEXT PRIMARY KEY, ended INTEGER)')
 const settle=db.prepare('INSERT OR IGNORE INTO settled VALUES(?,?)')
@@ -85,18 +90,28 @@ function finish(g,w,reason){
  const ranked=g.mode==='ranked'&&w>=0
  const old=g.ps.map(p=>get.get(p.token).rating)
  const change=ranked?Math.round(32*((w===0?1:0)-1/(1+10**((old[1]-old[0])/400)))):0
- if(ranked){
+ const rewards=[]
+ const completed=!reason&&w>=0&&g.m.phase==='over'&&g.ps.some(p=>p.name)
+ if(ranked||completed){
  db.exec('BEGIN IMMEDIATE')
  if(!settle.run(g.id,Date.now()).changes){db.exec('ROLLBACK');g.ps.forEach(free);return}
+ if(completed)g.ps.forEach((p,i)=>{
+  if(!p.name)return
+  const id=g.m.ids[i],amount=Mastery.reward(id,w===i,g.stats[i])
+  const {xp}=awardXP.get(p.token,id,amount.gain)
+  rewards[i]={...Mastery.info(id,xp),...amount,saved:true}
+ })
+ if(ranked){
  g.ps.forEach((p,i)=>update.run(i?-change:change,p.token))
  g.ps.forEach((p,i)=>db.prepare('INSERT INTO results VALUES(?,?,?,?,?)').run(p.token,g.ps[1-i].name,Number(w===i),i?-change:change,Date.now()))
+ }
  db.exec('COMMIT')
  }
  const offer=!reason?{ps:g.ps,id:g.id,until:Date.now()+60000,votes:new Set()}:null
  g.ps.forEach((p,i)=>{
  free(p)
  p.offer=offer
- send(p,reason?'exit':'result',{match:g.id,...get.get(p.token),change:i?-change:change,reason,w})
+ send(p,reason?'exit':'result',{match:g.id,...get.get(p.token),change:i?-change:change,reason,w,reward:rewards[i]})
  })
 }
 function leave(p){
@@ -108,7 +123,7 @@ function pair(a,b){
  waiting.delete(a);if(a.code)rooms.delete(a.code)
  const ps=[a,b],ids=ps.map(p=>p.id)
  const arena=a.mode==='custom'&&a.arena==='train'?'train':'roof'
- const g={id:crypto.randomUUID(),tick:0,ps,mode:a.mode,wins:a.wins,m:Match.create(ids,a.wins,arena),deadline:Date.now()+20000}
+ const g={stats:ps.map(()=>({best:0,parry:0,special:0,ultimate:0})),id:crypto.randomUUID(),tick:0,ps,mode:a.mode,wins:a.wins,m:Match.create(ids,a.wins,arena),deadline:Date.now()+20000}
  games.add(g)
  ps.forEach((p,slot)=>{
  p.ticket=crypto.randomUUID();p.absent=0;p.offer=null;p.seq=0;p.arena=arena;p.game=g;p.ready=false;p.keys={};p.code=null
@@ -214,7 +229,13 @@ setInterval(()=>{
  g.next+=1000/60
  const inputs=g.ps.map(p=>({...p.keys}))
  for(const p of g.ps)for(const k in p.keys)if(k.endsWith('P'))delete p.keys[k]
- Match.step(g.m,inputs,[])
+ const events=[]
+ Match.step(g.m,inputs,events)
+ for(const e of events){
+  if(e.type==='hit')g.stats[e.by.slot].best=Math.max(g.stats[e.by.slot].best,e.combo)
+  if(e.type==='blocked'&&e.parried)g.stats[e.f.slot].parry++
+  if(e.type==='swing'&&['special','ultimate'].includes(e.f.move))g.stats[e.f.slot][e.f.move]++
+ }
  g.tick++
  const check=g.tick%120===0?Timeline.checksum(g.m):undefined
  for(const p of g.ps)send(p,'frame',{inputs,match:g.id,tick:g.tick,ack:p.seq,check})

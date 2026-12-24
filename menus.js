@@ -116,7 +116,7 @@ function connect(){
  }
  if(m.rating!=null){N.rating=m.rating;N.games=m.games}
  if(m.type==='hello'){
- N.name=m.name;N.secure=m.secure
+ N.name=m.name;N.secure=m.secure;N.mastery=m.mastery||{}
  try{if(m.token)localStorage.ottoGuest=m.token;if(m.session)localStorage.ottoSession=m.session;else localStorage.removeItem('ottoSession')}catch{}
  document.querySelector('#profile')?.remove()
  N.online=true
@@ -147,15 +147,20 @@ function connect(){
  if(m.type==='waiting'){N.code=m.code;N.menu.show('waiting')}
  if(m.type==='pair'){
  N.invite=null;N.ticket=m.ticket;N.match=m.match;N.tick=0;N.seq=0;N.note='';S.arena=m.arena
- N.names=m.names;N.slot=m.slot;N.frames=[];N.prev=null;N.result=null;N.quit=0
+ N.accountMatch=!!N.name;N.names=m.names;N.slot=m.slot;N.frames=[];N.prev=null;N.result=null;N.quit=0
  S.mode='online';S.ids=m.ids;S.target=m.wins;N.custom=m.mode==='custom';N.mismatches=0;N.ack=0
  const old=N.menu.scene.get('Fight')
  if(old.scene.isActive())old.leave('vs');else N.menu.show('vs')
  }
- if(m.type==='result'){N.result=m;N.active=false;report()}
+ if(m.type==='result'&&m.match===N.match){N.result=m;N.active=false;if(m.reward)N.mastery[m.reward.id]=m.reward.xp;report()}
  }
 }
+function rewardText(a){
+ return name(a.id)+(a.saved?'   +'+a.gain+' XP   •   LV '+a.level+'   '+a.xp%100+'/100'+(a.title?'   •   '+a.title:''):'   •   Progress could not be saved')
+}
 function report(){
+ const line=$('#onlineXP')
+ if(line&&N.result?.reward)line.textContent=rewardText(N.result.reward)
  const el=$('#rankDelta')
  if(el&&N.result)el.textContent='　 '+N.rating+' ELO ('+(N.result.change>=0?'+':'')+N.result.change+')'
 }
@@ -261,7 +266,7 @@ function hub(menu,screen){
  const back=()=>{if(wait)N.cancel();else{N.invite=null;menu.show('title')}}
  function pick(k){
  N.pick=k;$('.intel').textContent=data(k).blurb;$('.loadout').innerHTML=['special','ultimate'].map(n=>'<span>'+data(k).moves[n].title+'</span>').join('');$('#chosen').textContent=k;$('#subtitle').textContent=titles[ids.indexOf(k)].toUpperCase()+(index===1&&N.online?'　 /　 '+N.rating+' ELO':'')
- const xp=G.Mastery.read(k);$('#subtitle').textContent+='   •   LV '+xp.level+'   '+xp.xp%100+'/100 XP';$('.intel').textContent+='   •   '+(xp.title||xp.goal+' +10 XP')
+ const xp=N.name?G.Mastery.info(k,N.mastery[k]||0):G.Mastery.read(k);$('#subtitle').textContent+='   •   LV '+xp.level+'   '+xp.xp%100+'/100 XP';$('.intel').textContent+='   •   '+(xp.title||xp.goal+' +10 XP')
  for(const b of all('.fighter'))b.classList.toggle('picked',b.dataset.go===k)
  }
  if(!home&&!wait)pick(N.pick)
@@ -486,8 +491,13 @@ class Hud extends Phaser.Scene{
  const reason=loser.out?(loser.jumps>0?'P'+(2-p)+' went out with a jump left.':!loser.riseUsed?'P'+(2-p)+' went out with rising recovery available.':'P'+(2-p)+' spent both jump and rising recovery.'):'Time • '+m.fighters[p].damage+'% vs '+loser.damage+'%'
  const summary=document.createElement('div')
  summary.className='verdict';summary.textContent=reason
- const earned=G.Mastery.award(m,S.mode,N.slot,st)
- for(const a of earned){const line=document.createElement('div');line.style.cssText='color:#ffdb79;font:bold 15px Arial;margin-top:4px';line.textContent=name(a.id)+(a.saved?'   +'+a.gain+' XP   •   LV '+a.level+'   '+a.xp%100+'/100'+(a.title?'   •   '+(a.unlocked?'NEW ':'')+a.title:''):'   •   Progress could not be saved');summary.append(line)}
+ const synced=online&&!!N.accountMatch
+ const earned=synced?[]:G.Mastery.award(m,S.mode,N.slot,st)
+ if(synced){
+  const line=document.createElement('div');line.id='onlineXP';line.style.cssText='color:#ffdb79;font:bold 15px Arial;margin-top:4px'
+  line.textContent=N.result?.reward?rewardText(N.result.reward):'Saving online XP…';summary.append(line)
+ }
+ for(const a of earned){const line=document.createElement('div');line.style.cssText='color:#ffdb79;font:bold 15px Arial;margin-top:4px';line.textContent=rewardText(a);summary.append(line)}
  $('.scorecard .list').before(summary)
  const note=document.createElement('div');note.id='rematchNote';$('.scorecard').append(note)
  function dismiss(){if(online){N.asking=false;N.send('dismiss')}}

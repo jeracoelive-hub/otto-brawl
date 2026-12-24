@@ -194,3 +194,9 @@
 #ui .festival .tool[data-go=profile]{max-width:295px;overflow:hidden}
 #ui .festival:before{inset:0;background-position:center}
 #ui .festival:after{content:'';position:absolute;inset:calc(-1 * var(--dy)) calc(-1 * var(--dx));z-index:-2;background:#090917;pointer-events:none}
+/* Room for two local mastery awards and all rematch actions. */
+#ui .scorecard{top:27px;padding:20px 28px}
+#ui .scorecard .verdict{padding:9px 12px;margin-top:10px;font-size:16px}
+#ui .scorecard .list{margin-top:12px}
+#ui .scorecard .row{height:27px}
+#ui .hub .info #subtitle{font-size:14px;letter-spacing:1px}

@@ -17,6 +17,10 @@
   const level=1+Math.floor(xp/100)
   return {id,xp,level,title:level>=3?goals[id][0]:'',goal:goals[id][1]}
  }
+ function reward(id,won,stats){
+  const bonus=goals[id][2](stats)?10:0
+  return {gain:20+(won?15:0)+bonus,bonus}
+ }
  function award(m,mode,slot,stats){
   if(receipts.has(m))return receipts.get(m)
   if(m.phase!=='over'||!['cpu','online','pvp'].includes(mode)||![0,1].includes(m.winner))return []
@@ -25,8 +29,8 @@
    const id=m.ids[i]
    if(!goals[id]||seen.has(id))continue
    seen.add(id)
-   const before=read(id),bonus=goals[id][2](stats[i])?10:0
-   const gain=20+(m.winner===i?15:0)+bonus,after=info(id,before.xp+gain)
+   const before=read(id),{gain,bonus}=reward(id,m.winner===i,stats[i])
+   const after=info(id,before.xp+gain)
    let saved=false
    try{G.localStorage.setItem(key(id),String(after.xp));saved=true}catch{}
    earned.push({...after,gain,bonus,saved,unlocked:!before.title&&!!after.title})
@@ -34,5 +38,5 @@
   receipts.set(m,earned)
   return earned
  }
- G.Mastery={read,award}
+ G.Mastery={read,award,info,reward}
 })(typeof window==='undefined'?globalThis:window)
