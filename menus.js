@@ -257,7 +257,7 @@ function hub(menu,screen){
  page(head+html+'<div class="msg" role="status"></div>',home?'city hub festival'+(S.ambient?'':' still'):'city hub')
  $('.hub').style.setProperty('--accent',home?'#ffca4a':colors[index]||colors[0])
  $('.msg').textContent=N.msg||'';N.msg=''
- if(home&&!$('.msg').textContent)$('.msg').innerHTML='<span class="location"><i></i>Piazza Nuova</span><span class="guide">'+(I.connected(0)?'<kbd>D-pad</kbd> Move　 <kbd>A</kbd> Select':'<kbd>← ↑ ↓ →</kbd> Move　 <kbd>Enter</kbd> Select')+'</span>'
+ if(home&&!$('.msg').textContent)$('.msg').innerHTML='<span class="location"><i></i>Piazza Nuova　<a href="https://otto-brawl-midnight.onrender.com/home" style="color:#ffda93;pointer-events:auto">Game guide ↗</a></span><span class="guide">'+(I.connected(0)?'<kbd>D-pad</kbd> Move　 <kbd>A</kbd> Select':'<kbd>← ↑ ↓ →</kbd> Move　 <kbd>Enter</kbd> Select')+'</span>'
  const back=()=>{if(wait)N.cancel();else{N.invite=null;menu.show('title')}}
  function pick(k){
  N.pick=k;$('.intel').textContent=data(k).blurb;$('.loadout').innerHTML=['special','ultimate'].map(n=>'<span>'+data(k).moves[n].title+'</span>').join('');$('#chosen').textContent=k;$('#subtitle').textContent=titles[ids.indexOf(k)].toUpperCase()+(index===1&&N.online?'　 /　 '+N.rating+' ELO':'')

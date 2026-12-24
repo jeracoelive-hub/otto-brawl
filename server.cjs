@@ -8,7 +8,21 @@ db.exec('CREATE TABLE IF NOT EXISTS profiles(token TEXT PRIMARY KEY,rating INTEG
 const get=db.prepare('SELECT rating,games FROM profiles WHERE token=?')
 const update=db.prepare('UPDATE profiles SET rating=rating+?,games=games+1 WHERE token=?')
 require('./timeline.js')
+const origin='https://otto-brawl-midnight.onrender.com'
+const indexKey='7798fa4d726027b53cd815c3d783f2b5'
+const pages=[origin+'/home',origin+'/']
+const searchFiles=new Map([
+ ['/robots.txt',['text/plain','User-agent: *\nAllow: /\nDisallow: /arena\nDisallow: /health\nSitemap: '+origin+'/sitemap.xml\n']],
+ ['/sitemap.xml',['application/xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+pages.map(url=>'<url><loc>'+url+'</loc></url>').join('')+'</urlset>']],
+ ['/'+indexKey+'.txt',['text/plain',indexKey]]
+])
 const httpd=http.createServer((req,res)=>{
+ const path=req.url.split('?')[0]
+ const entry=searchFiles.get(path)
+ if(entry){
+  res.writeHead(200,{'Content-Type':entry[0]+'; charset=utf-8','Cache-Control':'public, max-age=600'})
+  return res.end(entry[1])
+ }
  if(/^\/assets\/[a-f0-9]{24}\.(jpeg|png|webp|json|ogg)$/.test(req.url)){
   const file='web/'+req.url.slice(8),type=file.split('.').pop()
   if(!fs.existsSync(file)){res.writeHead(404);return res.end()}
@@ -20,7 +34,7 @@ const httpd=http.createServer((req,res)=>{
   res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-cache"})
   return fs.createReadStream("web/home.html").pipe(res)
  }
- if(req.url!=='/'&&req.url!=='/index.html'){res.writeHead(404);return res.end()}
+ if(path!=='/'&&path!=='/index.html'){res.writeHead(404);return res.end()}
  res.setHeader('Content-Type','text/html; charset=utf-8')
  res.setHeader('Cache-Control','no-cache')
  const gzip=/\bgzip\b/.test(req.headers['accept-encoding']||'')
@@ -210,3 +224,19 @@ setInterval(()=>{
 },8)
 const port=Number(process.env.PORT||8080)
 httpd.listen(port,()=>console.log('OTTO BRAWL running at http://localhost:'+port))
+
+// Announce the launch once, after the public host serves this revision.
+// Never notify on local runs, health probes or player requests.
+if(process.env.RENDER_EXTERNAL_URL===origin && Date.now()<Date.parse('2026-12-24T01:10:00Z')){
+ const announce=async()=>{
+  const key=await fetch(origin+'/'+indexKey+'.txt',{signal:AbortSignal.timeout(12000)})
+  if(!key.ok||await key.text()!==indexKey)return
+  const reply=await fetch('https://api.indexnow.org/indexnow',{
+   method:'POST',headers:{'Content-Type':'application/json; charset=utf-8'},
+   body:JSON.stringify({host:new URL(origin).hostname,key:indexKey,urlList:pages}),
+   signal:AbortSignal.timeout(12000)
+  })
+  console.log('IndexNow launch response',reply.status)
+ }
+ setTimeout(()=>announce().catch(e=>console.warn('IndexNow launch',e.message)),35000).unref()
+}

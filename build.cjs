@@ -46,7 +46,13 @@ function build(web){
  out[11]=source('stage')
  out[13]=source('rage')+';'+source('fight')
  let i=0
- const result=html.replace(/<script>[\s\S]*?<\/script>/g,()=>'<script>'+out[i++]+'</script>').replace('</style><div id="game">',()=>read('polish.css')+'</style><div id="game">')
+ const shell=web?html.replace('<title>OTTO BRAWL • Arena</title>',`<title>Play Otto Brawl Online – 1v1 Arena</title>
+<link rel="canonical" href="https://otto-brawl-midnight.onrender.com/">
+<meta name="description" content="Play Otto Brawl in your browser. Pick Joey, Nick, Landon or Logan for casual, ranked or private 1v1 matches.">
+<meta property="og:image" content="https://otto-brawl-midnight.onrender.com${images.festival}">
+<link rel="icon" href="${images.logo}">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Otto Brawl","url":"https://otto-brawl-midnight.onrender.com/"}</script>`).replace('<body>','<body><noscript>Enable JavaScript to play Otto Brawl. <a href="/home">Meet the fighters and learn how to play Otto Brawl</a>.</noscript>'):html
+ const result=shell.replace(/<script>[\s\S]*?<\/script>/g,()=>'<script>'+out[i++]+'</script>').replace('</style><div id="game">',()=>read('polish.css')+'</style><div id="game">')
  if(web){
   fs.writeFileSync('web/index.html',result)
   fs.writeFileSync('web/index.html.gz',z.gzipSync(result))
