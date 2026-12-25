@@ -197,3 +197,45 @@
 
 .loading-art{display:block;width:100%;max-height:66vh;object-fit:contain;margin:auto}
 @media(prefers-reduced-motion:reduce){.loading-art{display:none}}
+
+#ui .festival .festivalLogo::before,
+#ui .festival .festivalLogo::after{
+ position:absolute;
+ inset:0;
+ content:'';
+ pointer-events:none;
+ opacity:0;
+}
+#ui .festival .festivalLogo::before{
+ background:linear-gradient(115deg,transparent 41%,#ddffb84d 47%,#fff 50%,#efffcd66 54%,transparent 60%) 150% 0 / 240% 100% no-repeat;
+ mask:var(--menuLogo) center / contain no-repeat;
+ mix-blend-mode:screen;
+ animation:logoChromeSweep 7s ease-in-out infinite;
+}
+#ui .festival .festivalLogo::after{
+ background:
+  radial-gradient(ellipse,#fff 0%,#f2ffd5 12%,transparent 67%) 76% 26% / 40px 3px no-repeat,
+  radial-gradient(ellipse,#fff 0%,#f2ffd5 12%,transparent 67%) 72.5% 22% / 3px 29px no-repeat,
+  radial-gradient(ellipse,#fff 0%,#c3ff76 12%,transparent 65%) 88% 71% / 34px 3px no-repeat,
+  radial-gradient(ellipse,#fff 0%,#c3ff76 12%,transparent 65%) 84.2% 74% / 3px 24px no-repeat;
+ filter:drop-shadow(0 0 4px #baff68);
+ animation:logoDiamondGlint 7s ease-in-out infinite;
+}
+@keyframes logoChromeSweep{
+ 0%,60%{background-position:150% 0;opacity:0}
+ 65%{opacity:.6}
+ 78%{opacity:.35}
+ 84%,100%{background-position:-50% 0;opacity:0}
+}
+@keyframes logoDiamondGlint{
+ 0%,69%,79%,100%{opacity:0}
+ 73%{opacity:.95}
+}
+#ui.reduce .festivalLogo::before,#ui.reduce .festivalLogo::after,
+#ui.noParticles .festivalLogo::before,#ui.noParticles .festivalLogo::after,
+#ui .festival.still .festivalLogo::before,#ui .festival.still .festivalLogo::after{
+ animation:none;
+}
+@media(prefers-reduced-motion:reduce){
+ #ui .festival .festivalLogo::before,#ui .festival .festivalLogo::after{animation:none}
+}
