@@ -11,6 +11,7 @@ function valid(layout){
  }))
 }
 function flush(){
+ touchReset()
  for(const k in held)delete held[k]
  clear()
 }

@@ -142,7 +142,10 @@
       this.art=new G.StageFX(this);this.rageArt=new G.RageArt(this)
       this.events.once('shutdown',()=>Audio8.rageSync(-1));this.camera = new G.FightCamera(this.cameras.main);
       if (this.scene.isActive('Hud')) this.scene.stop('Hud');
-      if(G.LAB){G.LAB.setup(this);return}this.scene.launch('Hud'); this.scene.bringToTop('Hud');
+      if(G.LAB){G.LAB.setup(this);return}
+      this.touch = G.Input.mountTouch(S.mode);
+      this.events.once('shutdown', () => this.touch.destroy());
+      this.scene.launch('Hud'); this.scene.bringToTop('Hud');
       this.camera.update(this.M.fighters, true); this.render();
       if(S.mode==='online'){
        if(Arena.abort){Arena.abort=false;this.leave('title');return}
@@ -279,6 +282,7 @@
     update(time, delta) {
       if(G.LAB){G.LAB.update(this,delta);return}
       const hud = this.scene.get('Hud'); if (!hud.g) return;
+      this.touch.active = !this.paused && this.M.phase !== 'over';
       G.Input.poll(); const m = G.Input.menu();
       if(S.mode==='online'&&this.M.phase!=='over'){
        const n=G.Arena

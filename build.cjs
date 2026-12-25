@@ -57,7 +57,7 @@ function build(web){
 <link rel="icon" href="${images.logo}">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Otto Brawl","url":"https://otto-brawl-midnight.onrender.com/"}</script>`).replace('<body>','<body><noscript>Enable JavaScript to play Otto Brawl. <a href="/home">Meet the fighters and learn how to play Otto Brawl</a>.</noscript>'):html
  const intro='<video class="loading-art" src="'+loading+'" autoplay muted loop playsinline aria-hidden="true"></video>'
- const result=shell.replace(/(<div id="loadbox">)<img[^>]+>/,(_,box)=>box+intro).replace(/<script>[\s\S]*?<\/script>/g,()=>'<script>'+out[i++]+'</script>').replace('</style><div id="game">',()=>read('polish.css')+'</style><div id="game">')
+ const result=shell.replace('width=device-width,initial-scale=1','width=device-width,initial-scale=1,viewport-fit=cover').replace(/(<div id="loadbox">)<img[^>]+>/,(_,box)=>box+intro).replace(/<script>[\s\S]*?<\/script>/g,()=>'<script>'+out[i++]+'</script>').replace('</style><div id="game">',()=>read('polish.css')+read('mobile.css')+'</style><div id="game">')
  if(web){
   fs.writeFileSync('web/index.html',result)
   fs.writeFileSync('web/index.html.gz',z.gzipSync(result))

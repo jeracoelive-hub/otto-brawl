@@ -8,6 +8,7 @@
   const held = {}, pressed = new Set(), used = new Set(Object.values(MAP[0]).concat(Object.values(MAP[1])).flat().concat('Space', 'Enter', 'Escape', 'Backquote', 'F1'));
   const pads = [{ now: {}, edge: {} }, { now: {}, edge: {} }];
 
+/*@touch*/
 /*@bindings*/
   addEventListener('keydown', e => { if(e.target instanceof HTMLInputElement)return; if (used.has(e.code)) e.preventDefault(); if (!e.repeat) pressed.add(e.code); held[e.code] = true; });
   addEventListener('keyup', e => { held[e.code] = false; });
@@ -15,8 +16,9 @@
 
 /*@controller*/
   function player(i) {
-    const o = {}, m = MAP[i], p = pads[i];
-    for (const n in m) { o[n] = m[n].some(k => held[k]) || !!p.now[n]; o[n + 'P'] = m[n].some(k => pressed.has(k)) || !!p.edge[n]; }
+    const o = {}, m = MAP[i], p = pads[i], touch = touchPlayers[i];
+    const touchHeld = new Set(touch.held.values());
+    for (const n in m) { o[n] = m[n].some(k => held[k]) || !!p.now[n] || touchHeld.has(n); o[n + 'P'] = m[n].some(k => pressed.has(k)) || !!p.edge[n] || touch.edge.has(n); }
     for(const k of extra){
       if(p.edge[k])o[k+'P']=true
       if((k==='walk'||k==='slow')&&p.now[k]&&(p.now.left||p.now.right)&&!m.left.concat(m.right).some(k=>held[k]))o[k]=true
@@ -32,8 +34,13 @@
     up: key('KeyW', 'ArrowUp') || pad('navUp'), down: key('KeyS', 'ArrowDown') || pad('navDown'),
     left: key('KeyA', 'ArrowLeft') || pad('navLeft'), right: key('KeyD', 'ArrowRight') || pad('navRight'),
     ok: key('Enter', 'Space', ...MAP.flatMap(row=>row.light).filter(k=>!['KeyA','KeyW','KeyS','KeyD'].includes(k)&&!k.startsWith('Arrow'))) || pad('ok'), back: key('Escape') || pad('back'),
-    stage:key('Tab')||pad('grab'), pause: key('Escape') || pad('start'), debug: key('Backquote', 'F1')
+    stage:key('Tab')||pad('grab'), pause: key('Escape') || pad('start') || touchPause, debug: key('Backquote', 'F1')
   });
-  function clear() { pressed.clear(); pads.forEach(p => { p.edge = {}; }); }
-  G.Input = { poll, player, menu, clear, MAP, bindings, padOptions, connected:i=>pads[i].index!=null };
+  function clear() {
+    pressed.clear();
+    pads.forEach(p => { p.edge = {}; });
+    touchPlayers.forEach(player => player.edge.clear());
+    touchPause = false;
+  }
+  G.Input = { mountTouch, poll, player, menu, clear, MAP, bindings, padOptions, connected:i=>pads[i].index!=null };
 })(window);
