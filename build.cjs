@@ -17,6 +17,7 @@ for(const id of ['joey','logan','landon']){
 for(const [id,file] of Object.entries(costumes)){
  assets[id]='data:image/webp;base64,'+fs.readFileSync(file+'.webp').toString('base64')
 }
+assets.menuArt='data:image/png;base64,'+fs.readFileSync('midnight-menu.png').toString('base64')
 const stock=JSON.parse(scripts[8].match(/bank=(.*),clips=/)[1])
 const bank=JSON.stringify(stock)
 const score=scripts[8].match(/const library=(.*)/)[1]

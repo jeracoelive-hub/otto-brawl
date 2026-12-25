@@ -153,7 +153,7 @@
 #ui .festival:before{
  background:linear-gradient(0deg,#09091bf5 0%,#0e092192 13%,transparent 31%),
  linear-gradient(90deg,#090a1cbd,#120e2570 28%,transparent 49%),
- var(--festival) center 28% / cover no-repeat,#100d24;
+ var(--menuArt) center 28% / cover no-repeat,#100d24;
 }
 #ui .festival .mark,#ui .festival header strong{display:none}
 #ui .festival .festivalLogo{position:absolute;left:68px;top:2px;width:338px;height:208px;background:var(--brand) center/contain no-repeat;filter:drop-shadow(0 6px 7px #07051c)}

@@ -11,7 +11,7 @@ const style=id=>'--pos:'+(ids.indexOf(id)>1?'100%':'0%')+' '+(ids.indexOf(id)%2?
 const $=sel=>root.querySelector(sel),all=sel=>[...root.querySelectorAll(sel)]
 function setup(){
  if(!root)return
- for(let k of ['night','city','brand','modes','festival'])root.style.setProperty('--'+k,'url("'+ASSETS[k==='brand'?'logo':k]+'")')
+ for(let k of ['night','city','brand','modes','menuArt'])root.style.setProperty('--'+k,'url("'+ASSETS[k==='brand'?'logo':k]+'")')
  function resize(){root.style.transform='translate(-50%,-50%) scale('+Math.min(innerWidth/1280,innerHeight/720)+')'}
  
  function expand(){
