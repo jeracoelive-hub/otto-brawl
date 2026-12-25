@@ -1,13 +1,62 @@
-  const touchPlayers = [0, 1].map(() => ({ held: new Map(), edge: new Set() }));
+  const touchPlayers = [0, 1].map(() => ({ held: new Map(), edge: new Set(), stick: new Set(), stickPointer: null }));
   let touchPause = false;
 
   function touchReset() {
     for (const player of touchPlayers) {
       player.held.clear();
       player.edge.clear();
+      player.stick.clear();
+      player.stickPointer = null;
     }
     touchPause = false;
     for (const button of document.querySelectorAll?.('.touchFight [data-held]') || []) delete button.dataset.held;
+  }
+
+  function makeThumbstick(player) {
+    const stick = document.createElement('button');
+    stick.type = 'button';
+    stick.className = 'touchStick';
+    stick.setAttribute('aria-label', 'Movement joystick');
+    stick.innerHTML = '<span class="touchStickMark" aria-hidden="true">↕</span><span class="touchThumb" aria-hidden="true"></span>';
+    function move(event) {
+      if (event.pointerId !== player.stickPointer) return;
+      const rect = stick.getBoundingClientRect();
+      const radius = rect.width / 2;
+      if (!radius) return;
+      const x = (event.clientX - rect.left - radius) / radius;
+      const y = (event.clientY - rect.top - rect.height / 2) / radius;
+      const distance = Math.hypot(x, y);
+      const reach = Math.min(1, .55 / (distance || 1));
+      stick.style.setProperty('--stick-x', x * radius * reach + 'px');
+      stick.style.setProperty('--stick-y', y * radius * reach + 'px');
+      const directions = new Set();
+      if (distance > .23) {
+        if (Math.abs(x) >= distance * .45) directions.add(x < 0 ? 'left' : 'right');
+        if (Math.abs(y) >= distance * .45) directions.add(y < 0 ? 'up' : 'down');
+      }
+      for (const action of directions) {
+        if (!player.stick.has(action)) player.edge.add(action);
+      }
+      player.stick = directions;
+    }
+    stick.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || player.stickPointer != null) return;
+      event.preventDefault();
+      player.stickPointer = event.pointerId;
+      stick.dataset.held = '';
+      stick.setPointerCapture(event.pointerId);
+      move(event);
+    });
+    stick.addEventListener('pointermove', move);
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      stick.addEventListener(type, event => {
+        if (event.pointerId !== player.stickPointer) return;
+        player.stickPointer = null;
+        player.stick.clear();
+        delete stick.dataset.held;
+      });
+    }
+    return stick;
   }
 
   function mountTouch(mode) {
@@ -15,11 +64,7 @@
     controls.className = 'touchFight';
     controls.dataset.mode = mode;
     controls.setAttribute('aria-label', 'Touch controls');
-    const directions = [
-      ['left', '◀', 'Move left'], ['up', '▲', 'Jump'],
-      ['right', '▶', 'Move right'], ['down', '▼', 'Crouch'],
-      ['dash', 'Dash'], ['block', 'Guard']
-    ];
+    const defense = [['dash', 'Dash'], ['block', 'Guard']];
     const attacks = [
       ['light', 'Light'], ['heavy', 'Heavy'], ['grab', 'Grab'],
       ['special', 'Special'], ['drive', 'Drive'], ['lift', 'Lift'],
@@ -30,9 +75,10 @@
       group.className = 'touchPlayer';
       group.setAttribute('aria-label', 'Player ' + (slot + 1));
       const player = touchPlayers[slot];
-      for (const [name, actions] of [['move', directions], ['attack', attacks]]) {
+      for (const [name, actions] of [['move', defense], ['attack', attacks]]) {
         const cluster = document.createElement('div');
         cluster.className = 'touchCluster touch-' + name;
+        if (name === 'move') cluster.append(makeThumbstick(player));
         for (const [action, label, accessible = label] of actions) {
           const button = document.createElement('button');
           button.type = 'button';

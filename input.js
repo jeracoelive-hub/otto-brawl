@@ -17,7 +17,7 @@
 /*@controller*/
   function player(i) {
     const o = {}, m = MAP[i], p = pads[i], touch = touchPlayers[i];
-    const touchHeld = new Set(touch.held.values());
+    const touchHeld = new Set([...touch.held.values(), ...touch.stick]);
     for (const n in m) { o[n] = m[n].some(k => held[k]) || !!p.now[n] || touchHeld.has(n); o[n + 'P'] = m[n].some(k => pressed.has(k)) || !!p.edge[n] || touch.edge.has(n); }
     for(const k of extra){
       if(p.edge[k])o[k+'P']=true
