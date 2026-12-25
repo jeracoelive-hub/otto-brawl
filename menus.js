@@ -241,7 +241,10 @@ function hub(menu,screen){
  if(home){
  const labels=['Casual','Ranked','Custom','Versus','Vs CPU','Training']
  const desc=['Quick 1v1 • Unrated',N.online?division(N.rating)+' · '+N.rating+' Elo':'Competitive 1v1',N.online?'Create or join a room':'Set your own rules','Two players on this device','Fight the computer','Practice with a dummy']
- html='<div class="festivalLogo" role="img" aria-label="Otto Brawl"></div>'+
+ const sideways=location.protocol==='file:'?'':G===G.top
+  ?'<a class="phoneRotate" href="/sideways">↻ Sideways</a>'
+  :'<a class="phoneRotate upright" href="/" target="_top">↶ Upright</a>'
+ html='<div class="festivalLogo" role="img" aria-label="Otto Brawl"></div>'+sideways+
  '<nav class="playList" aria-label="Match types">'+playKeys.map((k,i)=>'<button class="playChoice" data-go="'+k+'">'+icon(k)+'<span><b>'+labels[i]+'</b><small>'+desc[i]+'</small></span><i aria-hidden="true">›</i></button>').join('')+'</nav>'+
  '<div class="sparks" aria-hidden="true">'+Array.from({length:16},(_,i)=>'<i style="left:'+(43+i*17%55)+'%;animation-delay:-'+(i*1.37)+'s;animation-duration:'+(5+i%5)+'s"></i>').join('')+'</div>'
  }else if(wait){

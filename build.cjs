@@ -64,6 +64,7 @@ function build(web){
  }else fs.writeFileSync('OTTO_BRAWL_ARENA.html',result)
 }
 build(false);build(true)
+fs.copyFileSync('sideways.html','web/sideways.html')
 
 // Reuse the game's hashed assets without loading the arena or opening a socket.
 const siteArt={logo:resource(Buffer.from(assets.logo.split(',')[1],'base64'),'png')}

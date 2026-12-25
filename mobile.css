@@ -30,7 +30,7 @@
   position:fixed;inset:0;width:100%;height:100%;transform:none!important;overflow:hidden
  }
  #ui .festival{
-  display:flex;flex-direction:column;align-items:flex-start;overflow:auto;
+  display:flex;flex-direction:column;align-items:flex-start;overflow:auto;scrollbar-width:none;
   padding:max(44px,calc(env(safe-area-inset-top) + 40px)) max(12px,env(safe-area-inset-right))
    max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))
  }
@@ -92,4 +92,18 @@
  .touch-attack{grid-template-columns:repeat(4,36px)}
  .touchFight button{min-width:36px;font-size:10px}
  .touchFight[data-mode=pvp] .touchPlayer{max-width:150px}
+}
+
+#ui .festival .phoneRotate{display:none}
+@media(orientation:portrait) and (max-width:720px){
+ #ui .festival .phoneRotate{
+  display:inline-flex;align-items:center;position:absolute;top:max(6px,env(safe-area-inset-top));left:12px;
+  min-height:30px;padding:0 7px;background:#111026ed;border:1px solid #bbc2cb77;
+  border-radius:4px;color:#e5f0ee;font:900 11px Arial;text-decoration:none;
+ }
+}
+#ui .festival .phoneRotate.upright{
+ display:inline-flex;align-items:center;position:absolute;left:max(12px,env(safe-area-inset-left));top:8px;
+ min-height:28px;padding:0 8px;background:#111026ed;border:1px solid #bbc2cb77;
+ border-radius:4px;color:#e5f0ee;font:900 11px Arial;text-decoration:none;
 }

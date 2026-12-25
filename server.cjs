@@ -48,6 +48,10 @@ const httpd=http.createServer((req,res)=>{
   return req.method==='HEAD'?res.end():fs.createReadStream(file).pipe(res)
  }
  if(req.url==='/health')return res.end('ok')
+ if(path==='/sideways'||path==='/sideways/'){
+  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'})
+  return fs.createReadStream('web/sideways.html').pipe(res)
+ }
  if(/^\/home\/?(?:\?|$)/.test(req.url)){
   res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-cache"})
   return fs.createReadStream("web/home.html").pipe(res)
