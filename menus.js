@@ -242,7 +242,7 @@ function hub(menu,screen){
  const desc=['Quick 1v1 • Unrated',N.online?division(N.rating)+' · '+N.rating+' Elo':'Competitive 1v1',N.online?'Create or join a room':'Set your own rules']
  html='<div class="festivalLogo" role="img" aria-label="Otto Brawl"></div>'+
  '<nav class="playList" aria-label="Match types">'+modes.map((k,i)=>'<button class="playChoice" data-go="'+k+'">'+icon(k)+'<span><b>'+k+'</b><small>'+desc[i]+'</small></span><i aria-hidden="true">›</i></button>').join('')+'</nav>'+
- '<div class="solo"><div class="divider">Local play</div><div class="strip">'+local('pvp','Versus')+local('cpu','Vs CPU')+local('train','Training')+'</div></div>'+
+ '<div class="solo"><div class="strip" role="group" aria-label="Local play">'+local('pvp','Versus')+local('cpu','Vs CPU')+local('train','Training')+'</div></div>'+
  '<div class="sparks" aria-hidden="true">'+Array.from({length:16},(_,i)=>'<i style="left:'+(43+i*17%55)+'%;animation-delay:-'+(i*1.37)+'s;animation-duration:'+(5+i%5)+'s"></i>').join('')+'</div>'
  }else if(wait){
  html='<div class="wait"><div class="portrait" style="'+style(N.pick)+'"></div><p class="tag">'+(N.code?'SHARE ROOM CODE':'SEARCHING FOR A RIVAL')+'</p><h1>'+(N.code||'00:00')+'</h1><p>'+name(N.pick)+'　 /　 '+(N.code?'WAITING FOR PLAYER 2':'1V1')+'</p><div style="display:flex;justify-content:center;gap:18px">'+(N.code?'<button class="quick" data-go="copy">Copy invite</button>':'')+'<button class="quick" data-go="back">Cancel</button></div></div>'
@@ -257,7 +257,6 @@ function hub(menu,screen){
  page(head+html+'<div class="msg" role="status"></div>',home?'city hub festival'+(S.ambient?'':' still'):'city hub')
  $('.hub').style.setProperty('--accent',home?'#ffca4a':colors[index]||colors[0])
  $('.msg').textContent=N.msg||'';N.msg=''
- if(home&&!$('.msg').textContent)$('.msg').innerHTML='<span class="location"><i></i>Piazza Nuova　<a href="https://otto-brawl-midnight.onrender.com/home" style="color:#ffda93;pointer-events:auto">Game guide ↗</a></span><span class="guide">'+(I.connected(0)?'<kbd>D-pad</kbd> Move　 <kbd>A</kbd> Select':'<kbd>← ↑ ↓ →</kbd> Move　 <kbd>Enter</kbd> Select')+'</span>'
  const back=()=>{if(wait)N.cancel();else{N.invite=null;menu.show('title')}}
  function pick(k){
  N.pick=k;$('.intel').textContent=data(k).blurb;$('.loadout').innerHTML=['special','ultimate'].map(n=>'<span>'+data(k).moves[n].title+'</span>').join('');$('#chosen').textContent=k;$('#subtitle').textContent=titles[ids.indexOf(k)].toUpperCase()+(index===1&&N.online?'　 /　 '+N.rating+' ELO':'')
