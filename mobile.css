@@ -35,6 +35,13 @@
  .touchFight[data-mode=pvp] .touchPlayer{right:auto;flex-wrap:wrap;max-width:180px}
  .touchFight[data-mode=pvp] .touchPlayer:nth-child(2){left:auto;right:max(8px,env(safe-area-inset-right));justify-content:flex-end}
  #ui button,#ui a{touch-action:manipulation}
+ :is(#game,#ui,#boot,.touchFight),
+ :is(#ui,.touchFight) :is(button,a,button *,a *){
+  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none
+ }
+ #ui :is(input,textarea,[contenteditable]:not([contenteditable="false"])){
+  -webkit-touch-callout:default;-webkit-user-select:text;user-select:text
+ }
 }
 @media(orientation:portrait) and (max-width:720px),
  (orientation:landscape) and (max-height:500px) and (max-width:1080px){

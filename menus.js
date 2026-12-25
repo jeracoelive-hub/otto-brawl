@@ -34,6 +34,15 @@ function setup(){
  }
  window.expandStage=expand
  expand();addEventListener('resize',()=>requestAnimationFrame(expand));ui()
+ const touchScreen=matchMedia('(any-pointer:coarse),(max-width:700px),(orientation:landscape) and (max-height:500px) and (max-width:1080px)')
+ const stopTouchTextMenu=e=>{
+  if(!touchScreen.matches||!e.target.closest?.('#game,#ui,#boot,.touchFight'))return
+  if(e.target.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"])'))return
+  e.preventDefault()
+ }
+ document.addEventListener('contextmenu',stopTouchTextMenu)
+ document.addEventListener('selectstart',stopTouchTextMenu)
+
  async function immersive(){
   try{if(document.fullscreenElement)await document.exitFullscreen()
   else await document.documentElement.requestFullscreen({navigationUI:'hide'})}catch{}
