@@ -194,3 +194,6 @@
 #ui .festival .tool[data-go=profile]{max-width:295px;overflow:hidden}
 #ui .festival:before{inset:0;background-position:center}
 #ui .festival:after{content:'';position:absolute;inset:calc(-1 * var(--dy)) calc(-1 * var(--dx));z-index:-2;background:#090917;pointer-events:none}
+
+.loading-art{display:block;width:100%;max-height:66vh;object-fit:contain;margin:auto}
+@media(prefers-reduced-motion:reduce){.loading-art{display:none}}

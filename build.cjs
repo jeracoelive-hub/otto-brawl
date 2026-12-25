@@ -37,11 +37,13 @@ function build(web){
  out[5]+='\n;'+source('timeline')+';'+source('prediction')
  out[6]=source('ai');out[12]=source('spectacle')+';'+source('powers')+';'+source('effects')
  out[7]=source('input')
- const sound=name=>{
-   const bytes=fs.readFileSync(name+'.ogg')
-   return web?resource(bytes,'ogg'):'data:audio/ogg;base64,'+bytes.toString('base64')
+ const media=(name,ext,mime)=>{
+  const bytes=fs.readFileSync(name+'.'+ext)
+  return web?resource(bytes,ext):'data:'+mime+';base64,'+bytes.toString('base64')
  }
- out[8]='window.RAGE_WAV='+JSON.stringify('data:audio/wav;base64,'+fs.readFileSync('joey_transformation_audio_mix.wav').toString('base64'))+';window.CALLS='+JSON.stringify(sound('calls'))+';window.ANGEL='+JSON.stringify(sound('angel'))+';window.DISTRICT='+JSON.stringify(sound('district'))+';window.SOUND_BANK='+(web?'null':bank)+';window.AUDIO_URL='+JSON.stringify(web?resource(bank,'json'):null)+';window.SCORE='+score+';'+source('audio')
+ const sound=name=>media(name,'ogg','audio/ogg')
+ const loading=media('loading','mp4','video/mp4')
+ out[8]='window.RAGE_WAV='+JSON.stringify('data:audio/wav;base64,'+fs.readFileSync('joey_transformation_audio_mix.wav').toString('base64'))+';window.CALLS='+JSON.stringify(sound('calls'))+';window.ANGEL='+JSON.stringify(media('lobby','wav','audio/wav'))+';window.DISTRICT='+JSON.stringify(sound('fight'))+';window.SOUND_BANK='+(web?'null':bank)+';window.AUDIO_URL='+JSON.stringify(web?resource(bank,'json'):null)+';window.SCORE='+score+';'+source('audio')
  out[10]=source('metrics')+';'+source('drills')+';'+source('lab')+';'+source('menus')
  out[11]=source('stage')
  out[13]=source('rage')+';'+source('fight')
@@ -52,7 +54,8 @@ function build(web){
 <meta property="og:image" content="https://otto-brawl-midnight.onrender.com${images.festival}">
 <link rel="icon" href="${images.logo}">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Otto Brawl","url":"https://otto-brawl-midnight.onrender.com/"}</script>`).replace('<body>','<body><noscript>Enable JavaScript to play Otto Brawl. <a href="/home">Meet the fighters and learn how to play Otto Brawl</a>.</noscript>'):html
- const result=shell.replace(/<script>[\s\S]*?<\/script>/g,()=>'<script>'+out[i++]+'</script>').replace('</style><div id="game">',()=>read('polish.css')+'</style><div id="game">')
+ const intro='<video class="loading-art" src="'+loading+'" autoplay muted loop playsinline aria-hidden="true"></video>'
+ const result=shell.replace(/(<div id="loadbox">)<img[^>]+>/,(_,box)=>box+intro).replace(/<script>[\s\S]*?<\/script>/g,()=>'<script>'+out[i++]+'</script>').replace('</style><div id="game">',()=>read('polish.css')+'</style><div id="game">')
  if(web){
   fs.writeFileSync('web/index.html',result)
   fs.writeFileSync('web/index.html.gz',z.gzipSync(result))

@@ -23,11 +23,29 @@ const httpd=http.createServer((req,res)=>{
   res.writeHead(200,{'Content-Type':entry[0]+'; charset=utf-8','Cache-Control':'public, max-age=600'})
   return res.end(entry[1])
  }
- if(/^\/assets\/[a-f0-9]{24}\.(jpeg|png|webp|json|ogg)$/.test(req.url)){
-  const file='web/'+req.url.slice(8),type=file.split('.').pop()
-  if(!fs.existsSync(file)){res.writeHead(404);return res.end()}
-  res.writeHead(200,{'Cache-Control':'public,max-age=31536000,immutable','Content-Type':type==='ogg'?'audio/ogg':type==='json'?'application/json':'image/'+type})
-  return fs.createReadStream(file).pipe(res)
+ if(/^\/assets\/[a-f0-9]{24}\.(jpeg|png|webp|json|ogg|wav|mp4)$/.test(path)){
+  const file='web/'+path.slice(8),type=file.split('.').pop()
+  const stat=fs.statSync(file,{throwIfNoEntry:false})
+  if(!stat){res.writeHead(404);return res.end()}
+  const mime={ogg:'audio/ogg',wav:'audio/wav',mp4:'video/mp4',json:'application/json'}
+  res.setHeader('Cache-Control','public,max-age=31536000,immutable')
+  res.setHeader('Content-Type',mime[type]||'image/'+type)
+  if(type==='mp4'){
+   res.setHeader('Accept-Ranges','bytes')
+   const range=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range||'')
+   if(range&&(range[1]||range[2])){
+    const start=range[1]?Number(range[1]):Math.max(0,stat.size-Number(range[2]))
+    const end=range[1]&&range[2]?Math.min(Number(range[2]),stat.size-1):stat.size-1
+    if(start>end){
+     res.writeHead(416,{'Content-Range':'bytes */'+stat.size})
+     return res.end()
+    }
+    res.writeHead(206,{'Content-Range':'bytes '+start+'-'+end+'/'+stat.size,'Content-Length':end-start+1})
+    return req.method==='HEAD'?res.end():fs.createReadStream(file,{start,end}).pipe(res)
+   }
+  }
+  res.writeHead(200,{'Content-Length':stat.size})
+  return req.method==='HEAD'?res.end():fs.createReadStream(file).pipe(res)
  }
  if(req.url==='/health')return res.end('ok')
  if(/^\/home\/?(?:\?|$)/.test(req.url)){
