@@ -179,6 +179,7 @@
 }
 #ui .festival .playChoice.hot{transform:translateX(10px)}
 #ui .festival .playChoice.hot :is(svg,small,i){color:inherit}
+#ui .festival :is(.playChoice,.quick,.tool).hot svg{background:none;color:inherit}
 #ui .festival .solo{position:absolute;left:54px;top:546px;width:398px}
 #ui .festival .strip{gap:7px}
 #ui .festival .quick{flex:1;height:49px;gap:7px;padding:0 8px;font:italic 900 15px Arial}
@@ -188,7 +189,7 @@
 #ui .festival #ping{font:600 13px Arial;color:#fff;letter-spacing:0;margin-left:6px}
 #ui .festival .tool{height:36px;gap:6px;padding:0 10px;font:900 12px Arial;background:#111026ed;box-shadow:inset 0 0 0 1px #bbc2cb77;border-radius:4px}
 #ui .festival .tool svg{color:#e5f0ee}
-#ui .festival .tool.hot,#ui .festival .tool.hot svg{background:#b5ff58;color:#092000}
+#ui .festival .tool.hot{background:#b5ff58;color:#092000}
 #ui .festival .msg{position:absolute;left:54px;right:54px;bottom:14px;height:auto;border:0;font:600 16px Arial;letter-spacing:.3px}
 #ui .festival .sparks{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 #ui .festival .sparks i{position:absolute;bottom:6%;width:4px;height:5px;background:#ffec82;box-shadow:0 0 6px 2px #ff7627;animation:driftGold 7s linear infinite}
