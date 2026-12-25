@@ -7,6 +7,7 @@
       player.edge.clear();
     }
     touchPause = false;
+    for (const button of document.querySelectorAll?.('.touchFight [data-held]') || []) delete button.dataset.held;
   }
 
   function mountTouch(mode) {
@@ -43,9 +44,13 @@
             event.preventDefault();
             if (![...player.held.values()].includes(action)) player.edge.add(action);
             player.held.set(event.pointerId, action);
+            button.dataset.held = '';
             button.setPointerCapture(event.pointerId);
           });
-          const release = event => player.held.delete(event.pointerId);
+          const release = event => {
+            player.held.delete(event.pointerId);
+            if (![...player.held.values()].includes(action)) delete button.dataset.held;
+          };
           for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
             button.addEventListener(event, release);
           }

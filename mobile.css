@@ -4,11 +4,23 @@
   display:block;position:fixed;inset:0;z-index:12;pointer-events:none;user-select:none
  }
  .touchFight button{
-  pointer-events:auto;touch-action:none;color:#fff;background:#101424db;
-  border:1px solid #c8d0e395;border-radius:8px;font:bold 12px Arial,sans-serif;
-  min-width:42px;height:clamp(36px,12svh,54px);padding:0 3px
+  pointer-events:auto;touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
+  color:#f1f5fc;background:linear-gradient(#383f4eee,#111521ee 48%,#090d17f2 52%,#202634eb);
+  border:1px solid #aab7c7a6;border-radius:8px;font:800 12px Arial,sans-serif;
+  box-shadow:inset 0 1px #eef7ff4d,0 2px 4px #0305119e;
+  min-width:42px;height:clamp(38px,12svh,54px);padding:0 3px
  }
- .touchFight button:active{background:#95ed56;color:#111}
+ .touchFight .touch-move button:nth-child(-n+4){font-size:17px}
+ .touchFight :is([data-touch=light],[data-touch=heavy]){
+  border-color:#c2f297;color:#e5ffd6;
+  background:linear-gradient(#3e6238f5,#20341fee 48%,#121e14f5 52%,#293e27eb);
+ }
+ .touchFight [data-touch=ult]{border-color:#c4aafa;color:#eadcff}
+ .touchFight button:is(:active,[data-held]){
+  color:#102008;background:linear-gradient(#c8ff91,#81cf54);
+  border-color:#eaffda;box-shadow:inset 0 2px #fff8;
+ }
+ .touchFight button:focus-visible{outline:2px solid #fff;outline-offset:-3px}
  .touchPlayer{
   position:absolute;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));
   bottom:max(8px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;gap:6px
@@ -36,15 +48,19 @@
  }
  #ui .festival .festivalLogo{position:relative;inset:auto;flex:none}
  #ui .festival .playList{position:relative;inset:auto;gap:6px}
- #ui .festival .playChoice{padding:0 10px;gap:9px}
+ #ui .festival .playChoice{
+  padding:0 11px;gap:9px;border-radius:8px;clip-path:none;
+  box-shadow:inset 0 1px #f6fbff65,inset 0 -2px #050609,0 3px 8px #08051b80
+ }
+ #ui .festival .playChoice.hot{box-shadow:inset 0 1px #fff,inset 0 -3px #347813,0 2px 8px #70e64365}
  #ui .festival .playChoice.hot{transform:none}
  #ui .festival .playChoice b{font-size:clamp(15px,4vw,23px)}
  #ui .festival .playChoice small{font-size:11px;margin-top:2px}
  #ui .festival .playChoice svg{width:20px;height:20px;flex:none}
  #ui .festival .playChoice i{font-size:20px}
- #ui .festival header{top:max(6px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));height:30px;gap:4px}
- #ui .festival .tool{height:30px;padding:0 6px;font-size:10px}
- #ui .festival .connection{top:34px;font-size:10px}
+ #ui .festival header{top:max(6px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));height:38px;gap:4px}
+ #ui .festival .tool{height:38px;padding:0 8px;font-size:10px}
+ #ui .festival .connection{top:40px;font-size:10px}
  #ui .festival .msg{position:relative;inset:auto}
  #ui .festival button,#ui .festival small{-webkit-text-size-adjust:100%}
 }
