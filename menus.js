@@ -234,15 +234,15 @@ function hub(menu,screen){
  if(home){S.arena='roof';S.mode='pvp';S.target=3}
  const status='<div class="connection '+(N.online?'live':'')+'">'+(N.online?'ONLINE <small id="ping">'+(N.ping!=null?N.ping+' ms':'')+'</small>':'LOCAL PLAY')+'</div>'
  const head='<header><div class="mark"></div><strong>'+(home?'Play':mode)+'</strong>'+status+(N.online&&!wait?'<button class="tool" data-go="profile">'+(home?icon('profile'):'')+(N.name||'Account')+'</button>':'')+(home?['controls','settings'].map(k=>'<button class="tool" data-go="'+k+'">'+icon(k)+k+'</button>').join(''):'<button class="tool" data-go="back">‹　 Lobby</button>')+'</header>'
- const local=(k,label)=>'<button class="quick" data-go="'+k+'">'+icon(k)+label+'</button>'
  const act=(k,label,main=false)=>'<button class="action '+(main?'primary':'')+'" data-go="'+k+'">'+label+'</button>'
  const row=html=>'<div class="strip">'+html+'</div>'
+ const playKeys=[...modes,'pvp','cpu','train']
  let html
  if(home){
- const desc=['Quick 1v1 • Unrated',N.online?division(N.rating)+' · '+N.rating+' Elo':'Competitive 1v1',N.online?'Create or join a room':'Set your own rules']
+ const labels=['Casual','Ranked','Custom','Versus','Vs CPU','Training']
+ const desc=['Quick 1v1 • Unrated',N.online?division(N.rating)+' · '+N.rating+' Elo':'Competitive 1v1',N.online?'Create or join a room':'Set your own rules','Two players on this device','Fight the computer','Practice with a dummy']
  html='<div class="festivalLogo" role="img" aria-label="Otto Brawl"></div>'+
- '<nav class="playList" aria-label="Match types">'+modes.map((k,i)=>'<button class="playChoice" data-go="'+k+'">'+icon(k)+'<span><b>'+k+'</b><small>'+desc[i]+'</small></span><i aria-hidden="true">›</i></button>').join('')+'</nav>'+
- '<div class="solo"><div class="strip" role="group" aria-label="Local play">'+local('pvp','Versus')+local('cpu','Vs CPU')+local('train','Training')+'</div></div>'+
+ '<nav class="playList" aria-label="Match types">'+playKeys.map((k,i)=>'<button class="playChoice" data-go="'+k+'">'+icon(k)+'<span><b>'+labels[i]+'</b><small>'+desc[i]+'</small></span><i aria-hidden="true">›</i></button>').join('')+'</nav>'+
  '<div class="sparks" aria-hidden="true">'+Array.from({length:16},(_,i)=>'<i style="left:'+(43+i*17%55)+'%;animation-delay:-'+(i*1.37)+'s;animation-duration:'+(5+i%5)+'s"></i>').join('')+'</div>'
  }else if(wait){
  html='<div class="wait"><div class="portrait" style="'+style(N.pick)+'"></div><p class="tag">'+(N.code?'SHARE ROOM CODE':'SEARCHING FOR A RIVAL')+'</p><h1>'+(N.code||'00:00')+'</h1><p>'+name(N.pick)+'　 /　 '+(N.code?'WAITING FOR PLAYER 2':'1V1')+'</p><div style="display:flex;justify-content:center;gap:18px">'+(N.code?'<button class="quick" data-go="copy">Copy invite</button>':'')+'<button class="quick" data-go="back">Cancel</button></div></div>'
@@ -298,8 +298,11 @@ function hub(menu,screen){
  }
  if(field)field.onkeydown=e=>{if(e.repeat)return;if(e.key==='Enter')action('join');if(e.key==='Escape')field.blur()}
  const buttons=all('.hub button')
- let cur
- function mark(b){cur?.classList.remove('hot');cur=b;b.classList.add('hot')}
+ let cur,lastPlay='casual'
+ function mark(b){
+  cur?.classList.remove('hot');cur=b;b.classList.add('hot')
+  if(home&&playKeys.includes(b.dataset.go))lastPlay=b.dataset.go
+ }
  buttons.forEach(b=>{b.onfocus=()=>mark(b);b.onmouseenter=()=>{if(cur!==b)A.play('ui');mark(b)};b.onclick=()=>action(b.dataset.go)})
  mark($('[data-go="'+(home?N.focus||'casual':wait?'back':N.pick)+'"]')||buttons[0])
  menu.list={update(m){
@@ -310,10 +313,16 @@ function hub(menu,screen){
  let dx=+m.right- +m.left,dy=+m.down- +m.up
  if(!dx&&!dy)return
  if(home){
-  const rows=[...modes.map(k=>[k]),['pvp','cpu','train',...(N.online?['profile']:[]),'controls','settings']]
-  const key=cur.dataset.go,r=rows.findIndex(row=>row.includes(key))
-  if(r<0)return
-  const dest=dy?rows[r+dy]?.[r+dy===3?1:0]:r===3?rows[r][rows[r].indexOf(key)+dx]:dx>0?'train':null
+  const tools=N.online?['profile','controls','settings']:['controls','settings']
+  const key=cur.dataset.go,play=playKeys.indexOf(key),tool=tools.indexOf(key)
+  let dest
+  if(play>=0){
+   if(dy)dest=playKeys[play+dy]
+   else if(dx>0)dest=tools[0]
+  }else if(tool>=0){
+   if(dy>0||dx<0&&tool===0)dest=lastPlay
+   else if(dx)dest=tools[tool+dx]
+  }
   if(dest){A.play('ui');mark(buttons.find(b=>b.dataset.go===dest))}
   return
  }

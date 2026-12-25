@@ -157,33 +157,29 @@
 }
 #ui .festival .mark,#ui .festival header strong{display:none}
 #ui .festival .festivalLogo{position:absolute;left:68px;top:2px;width:338px;height:208px;background:var(--menuLogo) center/contain no-repeat;filter:drop-shadow(0 6px 7px #07051c)}
-#ui .festival .playList{position:absolute;left:54px;top:223px;width:398px;display:grid;gap:11px}
-#ui .festival :is(.playChoice,.quick){
+#ui .festival .playList{position:absolute;left:54px;top:208px;width:398px;display:grid;gap:8px}
+#ui .festival .playChoice{
  color:#fff;
  background:linear-gradient(180deg,#383d45 0%,#171a20 48%,#090b10 50%,#24282e 100%);
  border:1px solid #bbc2cb;
  box-shadow:inset 0 2px #f6fbff75,inset 0 -2px #050609;
 }
 #ui .festival .playChoice{
- display:flex;align-items:center;gap:24px;height:90px;text-align:left;padding:0 24px;
+ display:flex;align-items:center;gap:24px;height:71px;text-align:left;padding:0 24px;
  clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);
 }
-#ui .festival .playChoice b{display:block;font:italic 1000 36px/.99 Arial,sans-serif;letter-spacing:-1.2px}
+#ui .festival .playChoice b{display:block;font:italic 1000 30px/.99 Arial,sans-serif;letter-spacing:-1.2px}
 #ui .festival .playChoice small{display:block;font:600 16px/1.2 Arial,sans-serif;text-transform:none;letter-spacing:.1px;margin-top:5px;color:#dadee4}
 #ui .festival .playChoice svg{width:34px;height:34px}
 #ui .festival .playChoice i{margin-left:auto;font:400 40px Arial;color:#e5f0ee}
-#ui .festival :is(.playChoice,.quick).hot{
+#ui .festival .playChoice.hot{
  background:linear-gradient(180deg,#b5ff58 0%,#7eeb31 42%,#e9ffda 47%,#b8ff83 52%,#67d924 100%);
  color:#092000;border-color:#e7ffcc;
  box-shadow:inset 0 2px #fff,inset 0 -3px #347813;
 }
 #ui .festival .playChoice.hot{transform:translateX(10px)}
 #ui .festival .playChoice.hot :is(svg,small,i){color:inherit}
-#ui .festival :is(.playChoice,.quick,.tool).hot svg{background:none;color:inherit}
-#ui .festival .solo{position:absolute;left:54px;top:546px;width:398px}
-#ui .festival .strip{gap:7px}
-#ui .festival .quick{flex:1;height:49px;gap:7px;padding:0 8px;font:italic 900 15px Arial}
-#ui .festival .quick svg{color:inherit}
+#ui .festival :is(.playChoice,.tool).hot svg{background:none;color:inherit}
 #ui .festival header{position:absolute;right:30px;top:20px;bottom:auto;height:36px;gap:7px}
 #ui .festival .connection{position:absolute;right:0;top:43px;bottom:auto;padding:5px 10px;background:#0b0b1ee6;font-size:13px;border-radius:3px}
 #ui .festival #ping{font:600 13px Arial;color:#fff;letter-spacing:0;margin-left:6px}
