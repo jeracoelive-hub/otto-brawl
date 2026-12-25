@@ -156,7 +156,7 @@
  var(--menuArt) center 28% / cover no-repeat,#100d24;
 }
 #ui .festival .mark,#ui .festival header strong{display:none}
-#ui .festival .festivalLogo{position:absolute;left:68px;top:2px;width:338px;height:208px;background:var(--brand) center/contain no-repeat;filter:drop-shadow(0 6px 7px #07051c)}
+#ui .festival .festivalLogo{position:absolute;left:68px;top:2px;width:338px;height:208px;background:var(--menuLogo) center/contain no-repeat;filter:drop-shadow(0 6px 7px #07051c)}
 #ui .festival .playList{position:absolute;left:54px;top:223px;width:398px;display:grid;gap:11px}
 #ui .festival .playChoice{
  display:flex;align-items:center;gap:24px;height:90px;text-align:left;padding:0 24px;
