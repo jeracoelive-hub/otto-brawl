@@ -60,7 +60,24 @@
     pause.className = 'touchPause';
     pause.textContent = mode === 'online' ? 'Leave' : 'Pause';
     pause.addEventListener('click', () => { touchPause = true; });
-    controls.append(pause);
+    const toolbar = document.createElement('div');
+    toolbar.className = 'touchToolbar';
+    toolbar.append(pause);
+    if (document.fullscreenEnabled) {
+      const fullscreen = document.createElement('button');
+      fullscreen.type = 'button';
+      fullscreen.className = 'touchFullscreen';
+      fullscreen.textContent = '⛶';
+      fullscreen.setAttribute('aria-label', 'Toggle fullscreen');
+      fullscreen.addEventListener('click', async () => {
+        try {
+          if (document.fullscreenElement) await document.exitFullscreen();
+          else await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+        } catch {}
+      });
+      toolbar.append(fullscreen);
+    }
+    controls.append(toolbar);
     document.body.append(controls);
     const reset = () => touchReset();
     document.addEventListener('visibilitychange', reset);

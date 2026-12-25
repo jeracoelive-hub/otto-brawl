@@ -1,5 +1,5 @@
 .touchFight{display:none}
-@media(any-pointer:coarse),(max-width:700px){
+@media(any-pointer:coarse),(max-width:700px),(orientation:landscape) and (max-height:500px) and (max-width:1080px){
  .touchFight:not([hidden]){
   display:block;position:fixed;inset:0;z-index:12;pointer-events:none;user-select:none
  }
@@ -15,34 +15,76 @@
  }
  .touchCluster{display:grid;gap:3px;grid-template-columns:repeat(3,clamp(42px,8vw,61px));align-content:end}
  .touch-attack{grid-template-columns:repeat(4,clamp(42px,8vw,61px))}
- .touchFight .touchPause{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);height:36px;padding:0 10px}
+ .touchToolbar{
+  position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:4px
+ }
+ .touchToolbar button{height:36px;padding:0 10px}
+ .touchToolbar .touchFullscreen{font-size:18px}
  .touchFight[data-mode=pvp] .touchPlayer{right:auto;flex-wrap:wrap;max-width:180px}
  .touchFight[data-mode=pvp] .touchPlayer:nth-child(2){left:auto;right:max(8px,env(safe-area-inset-right));justify-content:flex-end}
  #ui button,#ui a{touch-action:manipulation}
 }
-@media(orientation:portrait) and (max-width:720px){
+@media(orientation:portrait) and (max-width:720px),
+ (orientation:landscape) and (max-height:500px) and (max-width:1080px){
  #ui:has(.festival){
   position:fixed;inset:0;width:100%;height:100%;transform:none!important;overflow:hidden
  }
  #ui .festival{
-  display:flex;flex-direction:column;align-items:center;justify-content:flex-start;overflow:auto;
-  padding:max(54px,calc(env(safe-area-inset-top) + 48px)) 14px max(18px,env(safe-area-inset-bottom))
+  display:flex;flex-direction:column;align-items:flex-start;overflow:auto;
+  padding:max(44px,calc(env(safe-area-inset-top) + 40px)) max(12px,env(safe-area-inset-right))
+   max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))
  }
- #ui .festival:before{background-position:center,center,65% center}
- #ui .festival .festivalLogo{position:relative;inset:auto;width:min(58vw,280px);height:clamp(74px,15svh,140px);flex:none}
- #ui .festival .playList{position:relative;inset:auto;width:min(100%,400px);margin:auto 0;gap:6px}
- #ui .festival .playChoice{height:clamp(47px,8svh,63px);padding:0 13px;gap:12px}
+ #ui .festival .festivalLogo{position:relative;inset:auto;flex:none}
+ #ui .festival .playList{position:relative;inset:auto;gap:6px}
+ #ui .festival .playChoice{padding:0 10px;gap:9px}
  #ui .festival .playChoice.hot{transform:none}
- #ui .festival .playChoice b{font-size:21px}
- #ui .festival .playChoice small{font-size:11px;margin-top:3px}
- #ui .festival .playChoice svg{width:23px;height:23px}
- #ui .festival .playChoice i{font-size:24px}
- #ui .festival header{top:max(8px,env(safe-area-inset-top));right:12px;height:32px}
- #ui .festival .tool{height:32px;padding:0 7px}
- #ui .festival .connection{top:37px;font-size:10px}
+ #ui .festival .playChoice b{font-size:clamp(15px,4vw,23px)}
+ #ui .festival .playChoice small{font-size:11px;margin-top:2px}
+ #ui .festival .playChoice svg{width:20px;height:20px;flex:none}
+ #ui .festival .playChoice i{font-size:20px}
+ #ui .festival header{top:max(6px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));height:30px;gap:4px}
+ #ui .festival .tool{height:30px;padding:0 6px;font-size:10px}
+ #ui .festival .connection{top:34px;font-size:10px}
  #ui .festival .msg{position:relative;inset:auto}
+ #ui .festival button,#ui .festival small{-webkit-text-size-adjust:100%}
+}
+@media(orientation:portrait) and (max-width:720px){
+ #ui .festival{align-items:center;padding-top:max(67px,calc(env(safe-area-inset-top) + 60px))}
+ #ui .festival:before{
+  background:linear-gradient(0deg,#09091bf5 2%,#0e0921bf 29%,transparent 65%),
+   var(--menuArt) 65% 28% / auto 80% no-repeat,#100d24
+ }
+ #ui .festival .festivalLogo{width:min(62vw,290px);height:clamp(92px,17svh,150px)}
+ #ui .festival .playList{width:min(100%,420px);margin:auto 0 0}
+ #ui .festival .playChoice{height:clamp(46px,7svh,60px)}
  .touchPlayer{bottom:max(12px,env(safe-area-inset-bottom))}
- .touchFight .touchPause{top:calc(50% - 50vw * .5625 - 42px)}
+ .touchToolbar{top:calc(50% - 50vw * .5625 - 42px)}
+}
+@media(orientation:landscape) and (max-height:500px) and (max-width:1080px){
+ #ui .festival{
+  justify-content:flex-end;
+  padding-top:max(7px,env(safe-area-inset-top))
+ }
+ #ui .festival:before{
+  background:linear-gradient(90deg,#0b0b20e8 0%,#0d0b22b3 32%,transparent 61%),
+   var(--menuArt) center / cover no-repeat,#100d24
+ }
+ #ui .festival .festivalLogo{width:clamp(140px,28vw,225px);height:clamp(72px,27svh,120px);margin-bottom:5px}
+ #ui .festival .playList{grid-template-columns:repeat(2,minmax(0,1fr));width:clamp(290px,53vw,470px)}
+ #ui .festival .playChoice{height:clamp(44px,14svh,66px)}
+ #ui .festival .playChoice b{font-size:clamp(15px,2.5vw,24px)}
+ #ui .festival .playChoice small{font-size:clamp(9px,1.35vw,12px)}
+ .touchToolbar{
+  top:auto;bottom:max(9px,env(safe-area-inset-bottom))
+ }
+ .touchFight[data-mode=pvp] .touchPlayer{
+  --touch-key:clamp(35px,5vw,50px);
+  max-width:48vw;flex-wrap:nowrap
+ }
+ .touchFight[data-mode=pvp] .touchCluster{grid-template-columns:repeat(3,var(--touch-key))}
+ .touchFight[data-mode=pvp] .touch-attack{grid-template-columns:repeat(4,var(--touch-key))}
+ .touchFight[data-mode=pvp] .touchCluster button{min-width:0;font-size:10px}
+ .touchFight[data-mode=pvp] .touchToolbar{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 2 * clamp(36px,12svh,54px) + 7px)}
 }
 
 @media(max-width:360px){
