@@ -20,6 +20,10 @@ function poll(){
  // Reserve occupied slots first so unplugging P1 never transfers P2 mid-match.
  for(const s of pads){
   if(!list.some(p=>p.index===s.index)){
+   if(s.index!=null){
+    s.waitNeutral=true;padOptions.raw[pads.indexOf(s)]=null
+    delete s.lastCast;delete s.lastHit;delete s.neutral
+   }
    s.index=null;s.now={};s.edge={};s.flick=0;s.until=0;s.armed=true;s.tap=false
   }
  }
@@ -34,6 +38,10 @@ function poll(){
   const old=s.now, edge=s.edge
   const button=i=>p.buttons[i]?.pressed||p.buttons[i]?.value>.32||false
   const axis=i=>Math.max(-1,Math.min(1,p.axes[i]||0))
+  if(s.waitNeutral){
+   if(p.buttons.some((_,i)=>button(i))||[0,1,2,3].some(i=>Math.abs(axis(i))>.32))continue
+   s.waitNeutral=false
+  }
   const x=button(14)?-1:button(15)?1:axis(0)
   const y=button(12)?-1:button(13)?1:axis(1)
   const ax=Math.abs(x),ay=Math.abs(y),rx=axis(2),ry=axis(3)

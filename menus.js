@@ -156,7 +156,7 @@ function connect(){
  }
 }
 function rewardText(a){
- return name(a.id)+(a.saved?'   +'+a.gain+' XP   •   LV '+a.level+'   '+a.xp%100+'/100'+(a.title?'   •   '+a.title:''):'   •   Progress could not be saved')
+ return name(a.id)+(a.saved?'   +'+a.gain+' XP   •   LV '+a.level+'   '+a.xp%100+'/100'+(a.title?'   •   '+a.title:'')+(Encore.look(a.xp)>Encore.look(a.xp-a.gain)?'   •   '+Encore.styles[Encore.look(a.xp)]+' unlocked':''):'   •   Progress could not be saved')
 }
 function report(){
  const line=$('#onlineXP')
@@ -267,6 +267,8 @@ function hub(menu,screen){
  function pick(k){
  N.pick=k;$('.intel').textContent=data(k).blurb;$('.loadout').innerHTML=['special','ultimate'].map(n=>'<span>'+data(k).moves[n].title+'</span>').join('');$('#chosen').textContent=k;$('#subtitle').textContent=titles[ids.indexOf(k)].toUpperCase()+(index===1&&N.online?'　 /　 '+N.rating+' ELO':'')
  const xp=N.name?G.Mastery.info(k,N.mastery[k]||0):G.Mastery.read(k);$('#subtitle').textContent+='   •   LV '+xp.level+'   '+xp.xp%100+'/100 XP';$('.intel').textContent+='   •   '+(xp.title||xp.goal+' +10 XP')
+ const tier=Encore.look(xp.xp)
+ $('.loadout').insertAdjacentHTML('beforeend','<span class="kitName">'+Encore.styles[tier]+(tier===0?' → Frost LV2':tier===1?' → Ember LV5':' ★')+'</span>')
  for(const b of all('.fighter'))b.classList.toggle('picked',b.dataset.go===k)
  }
  if(!home&&!wait)pick(N.pick)
@@ -348,15 +350,18 @@ class Menu extends Phaser.Scene{
  page('<section class="duel a"></section><section class="duel b"></section><div class="roster"><h1>CHOOSE YOUR<br><em>FIGHTER</em></h1><button class="tab">P1</button><button class="tab">'+(S.mode==='pvp'?'P2':S.mode==='cpu'?'CPU':'DUMMY')+'</button><div class="grid"></div>'+(S.mode==='cpu'?'<button class="level"></button>':'')+'<div class="keys">'+(S.mode==='pvp'?[0,1].map(p=>'P'+(p+1)+'　'+['left','right','light'].map(a=>I.bindings.label(I.MAP[p][a][0])).join(' / ')).join('<br>'):'← / →　 SELECT　　　 ENTER　 LOCK')+'</div></div><button id="back">‹ BACK</button>','select')
  if(S.mode==='train'){
   const btn=document.createElement('button');btn.className='stageSwitch'
-  const show=()=>btn.textContent='Tab  /  '+stageName(S.arena)
-  btn.onclick=()=>{S.arena=S.arena==='train'?'roof':'train';show()};show();$('.roster').append(btn)
+  const show=()=>{
+   btn.textContent='F2  /  '+stageName(S.arena)
+   btn.setAttribute('aria-label','Change arena · '+stageName(S.arena)+' · F2')
+  }
+  btn.setAttribute('aria-keyshortcuts','F2');btn.onclick=()=>{S.arena=S.arena==='train'?'roof':'train';show()};show();$('.roster').append(btn)
  }
  $('#back').onclick=back;this.cards=all('.duel');this.card(0);this.card(1)
  }
  if(screen==='vs'){
  let [a,b]=S.ids
  page(S.ids.map((id,p)=>'<article style="'+style(id)+'"><div class="hero portrait '+((ids.indexOf(id)>=2)!==!!p?'mirror':'')+'"></div><div class="caption"><h1>'+name(id)+'</h1>'+titles[ids.indexOf(id)].toUpperCase()+'</div></article>').join('')+'<div class="line"></div><div class="display vs">VS</div>','versus')
- this.until=this.time.now+(this.seenIntro||S.reduce?500:2100);this.seenIntro=true;$('.versus').onclick=()=>this.startFight();A.play('versus')
+ this.until=this.time.now+(this.seenIntro||S.reduce?500:2100);$('.versus').insertAdjacentHTML('beforeend','<div class="venue">'+stageName(S.arena)+'　 /　 '+(S.mode==='train'?'TRAINING':'FIRST TO '+(S.target||3))+'</div>');this.seenIntro=true;$('.versus').onclick=()=>this.startFight();A.play('versus')
  }
  }
  startFight(){if(this.screen!=='vs')return;this.screen='starting';root.innerHTML='';I.clear();this.scene.start('Fight')}
@@ -374,26 +379,23 @@ class Menu extends Phaser.Scene{
   const player=cpu?'CPU':dummy?'DUMMY':'P'+(p+1),keys=S.mode==='pvp'?(I.connected(p)?I.padOptions.faces[I.padOptions.profiles[p].labels][0]:I.bindings.label(I.MAP[p].light[0])):I.connected(0)?I.padOptions.faces[I.padOptions.profiles[0].labels][0]:'ENTER'
   delete el.dataset.peek;el.classList.toggle('locked',this.locks[p]);el.style.cssText=style(id)
   el.innerHTML='<div class="poster portrait '+((i>=2)!==!!p?'mirror':'')+'"></div><div class="edge"></div><span class="embers" style="--accent:var(--c)"></span><div class="fighterText"><div class="identity">'+player+'　 /　 '+titles[i].toUpperCase()+'</div><h2>'+id+'</h2><div class="role">'+['Gravity bruiser','Momentum striker','Rhythm brawler','Tactical engineer'][i]+'</div><button class="ready">'+(this.locks[p]?'✓　READY':keys+'　 /　 LOCK IN')+'</button></div><div class="matchup"></div><canvas width="256" height="160"></canvas>'
-  this.coaching(el,id,p);el.querySelector('.ready').onclick=()=>this.lock(p)
+  const ready=el.querySelector('.ready')
+  ready.setAttribute('aria-label',(this.locks[p]?'Unlock ':'Lock in ')+player+' · '+id)
+  ready.setAttribute('aria-pressed',String(this.locks[p]))
+  this.coaching(el,id,p);ready.onclick=()=>this.lock(p)
+  const xp=G.Mastery.read(id)
+  if(!dummy&&!cpu)el.querySelector('.role').insertAdjacentHTML('afterend','<div class="kitLine">LV '+xp.level+'　/　'+Encore.styles[Encore.look(xp.xp)]+'　·　'+xp.xp%100+'/100 XP</div>')
   const focus=this.locks[this.focus]?1-this.focus:this.focus
   this.focus=focus
   $('.grid').innerHTML=ids.map((k,j)=>'<button class="portrait tile" aria-label="Select '+k+'" style="'+style(k)+'">'+this.picks.map((v,q)=>v===k?'<span class="flag f'+q+'">'+(q&&S.mode==='cpu'?'CPU':'P'+(q+1))+'</span>':'').join('')+'</button>').join('')
   all('.tile').forEach((b,j)=>{
-   b.onmouseleave=()=>{if(b.isConnected)this.preview(this.focus,ids.indexOf(this.picks[this.focus]))};b.onmouseenter=()=>{if(!this.locks[this.focus]&&this.picks[this.focus]!==ids[j])this.preview(this.focus,j)}
+   b.dataset.fighter=ids[j]
+   b.setAttribute('aria-label','Choose '+ids[j]+' for '+(this.focus?(S.mode==='train'?'dummy':S.mode==='cpu'?'CPU':'P2'):'P1'))
    b.onclick=()=>{this.choose(this.focus,j);this.lock(this.focus)}
   })
-  all('.tab').forEach((b,j)=>{b.classList.toggle('active',j===this.focus);b.onclick=()=>{if(!this.locks[j]){this.focus=j;this.card(j)}}})
+  all('.tab').forEach((b,j)=>{b.classList.toggle('active',j===this.focus);b.onclick=()=>{if(!this.locks[j]){this.focus=j;this.card(j);b.blur()}}})
   const cpuButton=$('.level')
   if(cpuButton){cpuButton.textContent='CPU　 /　 '+S.level.toUpperCase()+'　›';cpuButton.onclick=()=>this.difficulty(1)}
- }
- preview(p,i){
-  const el=this.cards[p],k=ids[i]
-  this.coaching(el,k,p);el.dataset.peek=k;el.style.cssText=style(k);el.querySelector('.poster').style.cssText=style(k)
-  el.querySelector('.poster').classList.toggle('mirror',(i>=2)!==!!p)
-  el.querySelector('h2').textContent=k
-  el.querySelector('.identity').textContent=(p&&S.mode==='cpu'?'CPU':p&&S.mode==='train'?'DUMMY':'P'+(p+1))+'　 /　 '+titles[i].toUpperCase()
-  el.querySelector('.role').textContent=['Gravity bruiser','Momentum striker','Rhythm brawler','Tactical engineer'][i]
-  A.play('ui')
  }
  difficulty(n){let l=['easy','normal','hard'];S.level=l[(l.indexOf(S.level)+n+3)%3];save();this.card(1)}
  choose(p,i){if(this.locks[p])return;this.focus=p;this.picks[p]=ids[(i+4)%4];this.card(p);A.pick(this.picks[p],false)}
@@ -404,11 +406,11 @@ class Menu extends Phaser.Scene{
  if(this.screen==='select'){
  if(S.mode==='train'&&m.stage)$('.stageSwitch').click()
  this.cards.forEach((el,p)=>{
- let id=el.dataset.peek||this.picks[p],ctx=el.querySelector('canvas').getContext('2d'),arr=this.locks[p]?CLIPS[id].win||CLIPS[id].idle:CLIPS[id].idle,n=arr[Math.floor(t/116)%arr.length]
- if(ctx.last===id+n)return;ctx.last=id+n;ctx.setTransform(p?-1:1,0,0,1,p?256:0,0);ctx.clearRect(0,0,256,160);ctx.drawImage(this.textures.get(id).getSourceImage(),n%8*256,Math.floor(n/8)*160,256,160,0,0,256,160)})
+ let id=this.picks[p],ctx=el.querySelector('canvas').getContext('2d'),arr=this.locks[p]?CLIPS[id].win||CLIPS[id].idle:CLIPS[id].idle,n=arr[Math.floor(t/116)%arr.length]
+ if(S.reduce)n=arr[0];if(ctx.last===id+n)return;ctx.last=id+n;ctx.setTransform(p?-1:1,0,0,1,p?256:0,0);ctx.clearRect(0,0,256,160);ctx.drawImage(this.textures.get(id).getSourceImage(),n%8*256,Math.floor(n/8)*160,256,160,0,0,256,160)})
  if(m.back){A.play('ui');this.show('title')}
  else if(S.mode!=='pvp'){
- let p=this.locks[0]?1:0
+ let p=this.focus
  const keys=I.player(0);if(keys.leftP||keys.rightP||m.left||m.right)this.choose(p,ids.indexOf(this.picks[p])+((keys.leftP||(!keys.rightP&&m.left))?-1:1))
  if(S.mode==='cpu'&&(m.up||m.down))this.difficulty(m.up?1:-1)
  if(m.ok&&!m.left&&!m.right&&!keys.leftP&&!keys.rightP)this.lock(p)
@@ -480,7 +482,7 @@ class Hud extends Phaser.Scene{
  let host=$('#modal'),resume=items[0].go
  const back=()=>this.openMenu(title,items)
  if(title==='PAUSED'){
- page('<div class="eyebrow">MIDNIGHT DISTRICT</div><h1>GAME <em>PAUSED</em></h1><div class="list"></div>'+(S.mode==='train'?'<div class=practiceKeys>1 RESET　 2 GUARD　 3 FULL METER　 4 ADD 25%　 5 WALL PRACTICE</div>':''),'scrim',host)
+ page('<div class="eyebrow">'+stageName(this.scene.get('Fight').M.arena).toUpperCase()+'</div><h1>GAME <em>PAUSED</em></h1><div class="list"></div>'+(S.mode==='train'?Drills.guide:''),'scrim',host)
  this.pauseList=new List($('.list'),[['Resume',resume],['Restart match',items[3].go],['Controls',()=>this.pauseList=controls(back,host)],['Settings',()=>this.pauseList=settings(this,back,host)],['Character select',items[4].go],['Main menu',items[5].go]],resume)
  this.pauseList.top=true;return
  }

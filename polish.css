@@ -200,3 +200,25 @@
 #ui .scorecard .list{margin-top:12px}
 #ui .scorecard .row{height:27px}
 #ui .hub .info #subtitle{font-size:14px;letter-spacing:1px}
+
+#ui .select button:focus-visible{outline:4px solid #fff;outline-offset:4px}
+#ui.labPaused :is(#labline,#labhelp,#labMoves){display:none}
+#ui .scrim:has(.labGuide) .list{margin-left:88px}
+#ui .labGuide{position:absolute;left:530px;top:194px;width:638px;display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:18px;text-align:left;background:#100f24;padding:24px;border-top:4px solid #ffc84b;color:#f5f4ff;font:600 17px/1.9 Arial}
+#ui .labGuide strong,#ui .labGuide small{grid-column:1/-1}
+#ui .labGuide strong{letter-spacing:2px;color:#ffcf59}
+#ui .labGuide b{color:#86faff;font-size:15px}
+#ui .labGuide small{font-size:15px;color:#c7c7e2;line-height:1.4}
+#ui .select .tile:hover:after,#ui .select .tile:focus-visible:after{content:attr(data-fighter);position:absolute;bottom:0;left:0;right:0;background:#0b0923eb;color:#fff;font:bold 16px/1.6 Arial;text-transform:uppercase;letter-spacing:1px}
+#ui .venue{position:absolute;z-index:8;bottom:35px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#100c26;color:#ffda74;padding:11px 24px;font:bold 17px Arial;letter-spacing:2px;text-transform:uppercase;border-left:5px solid #ffbf37}
+#ui .curtain{background:linear-gradient(#0a081ae8,#100926ea),var(--festival) center/cover}
+#ui .loadTicket{width:620px;padding:32px;background:#0d0b20;border-bottom:5px solid #ffbf37;box-shadow:0 14px 70px #0009}
+#ui .loadCast{display:flex;gap:6px;transform:skew(-7deg);margin:0 auto 30px;justify-content:center}
+#ui .loadCast i{background:var(--night);background-size:200% 200%;width:130px;height:130px;border-bottom:3px solid #ffbf37}
+#ui .loadTicket strong{color:#fff;font:900 27px Arial;letter-spacing:3px}
+#ui .loadTicket p{color:#e5def4;font:17px Arial;letter-spacing:0;margin-bottom:0}
+#ui .loadTicket span{font:bold 16px monospace;letter-spacing:1px}
+#boot{background:repeating-linear-gradient(115deg,#ffffff03 0 2px,transparent 2px 14px),radial-gradient(ellipse at 50% 45%,#522744,#130c29 56%,#060617)}
+#boot #rail i{background:linear-gradient(90deg,#fa4056,#ffcd4d)}
+#ui .kitLine{font:bold 15px/22px monospace;letter-spacing:1px;color:#fff0ba;text-transform:uppercase}
+#ui .loadout .kitName{color:#ffde7d;border-color:#ffce54}

@@ -4,6 +4,7 @@
   const C = G.CFG, S = G.Settings, F = G.Fighter, STEP = 1000 / 60;
 
   function queue(){
+      this.load.spritesheet('encore',G.ASSETS.encore,{frameWidth:256,frameHeight:160})
       for(const id of ['joeyRage','joeyShift'])this.load.spritesheet(id,G.ASSETS[id],{frameWidth:256,frameHeight:192})
       this.load.spritesheet('powers',G.ASSETS.powers,{frameWidth:128,frameHeight:128})
       for(let k of ['deck','walkway','cutins','piazza'])this.load.image(k,G.ASSETS[k])
@@ -13,7 +14,7 @@
   }
   function bake(){
       // Bake alternate palettes once. Canvas has no WebGL tint pipeline.
-      for(const d of Object.values(C.fighters)){
+      for(const d of [...Object.values(C.fighters),{sheet:'encore',color:0xffffff}]){
         const src=this.textures.get(d.sheet).getSourceImage()
         for(const mode of ['mirror','trace','light']){
           const a=document.createElement('canvas');a.width=src.width;a.height=src.height
@@ -33,12 +34,12 @@
     scene.loadingRoster=true
     const curtain=document.createElement('div')
     curtain.className='curtain'
-    curtain.innerHTML='<div><strong>PREPARING THE ARENA</strong><progress max="1" value="0"></progress><span role="status">Loading fighters…</span></div>'
+    curtain.innerHTML='<div class="loadTicket"><div class="loadCast" aria-hidden="true">'+Object.keys(C.fighters).map((id,i)=>'<i style="background-position:'+(i>1?100:0)+'% '+(i%2?100:0)+'%"></i>').join('')+'</div><strong>OTTO BRAWL　 /　 FIGHT NIGHT</strong><progress aria-label="Loading fighters and arenas" max="1" value="0"></progress><span role="status">Loading fighters…</span><p>Guard stops strikes. A grab beats guard.</p></div>'
     document.querySelector('#ui').append(curtain)
     const load=scene.load
     let failed=false
     const fail=()=>{failed=true}
-    const progress=v=>{curtain.querySelector('progress').value=v;curtain.querySelector('span').textContent=Math.round(v*100)+'%'}
+    const progress=v=>{curtain.querySelector('progress').value=v;curtain.querySelector('span').textContent=(v===1?'Preparing palettes':'Loading fighters and arenas')+'   '+Math.round(v*100)+'%'}
     load.on('loaderror',fail);load.on('progress',progress)
     load.once('complete',()=>{
       load.off('loaderror',fail);load.off('progress',progress)
@@ -75,8 +76,14 @@
   class Fight extends Phaser.Scene {
     constructor() { super('Fight'); }
     create() {
-      G.Bench?.start();this.M = G.Match.create(S.ids.slice(),S.target||C.rules.roundsToWin,S.arena); this.acc = 0; this.paused = false; this.debug = false; this.tickNo = 0; this.manual = false;
+      G.Bench?.start();this.M = G.Match.create(S.ids.slice(),S.target||C.rules.roundsToWin,S.arena); this.acc = 0; this.paused = false; document.querySelector('#ui').classList.remove('labPaused'); this.debug = false; this.tickNo = 0; this.manual = false;
       this.networkDebug=new URLSearchParams(location.search).has('netstats')
+      this.kits=S.ids.map((id,i)=>{
+        const online=S.mode==='online'
+        const xp=online&&Arena.accountMatch?Arena.mastery[id]||0:Mastery.read(id).xp
+        const tier=online&&i!==Arena.slot||!online&&i&&S.mode!=='pvp'?0:Encore.look(xp)
+        return {tier,base:Encore.palette(this,id,tier),extra:Encore.palette(this,'encore',tier)}
+      })
       this.finish=new G.Finish();this.impact=null;this.motion=[];this.resetProjection()
       this.ahead=0;this.awaitSync=false;this.pendingEdges={}
       this.tape=new Timeline.Tape();this.clip=null;this.take=S.practice;S.practice=null
@@ -88,7 +95,7 @@
       this.stats=[0,1].map(()=>({damage:0,hits:0,best:0,parry:0,blocks:0,special:0,ultimate:0,out:0}))
       if(!G.LAB)Audio8.ambience(true)
  if(S.mode==='train'){
- const drill=e=>{if(this.paused||e.repeat)return
+ const drill=e=>{if(this.paused||e.repeat||e.ctrlKey||e.metaKey||e.altKey&&!e.code.startsWith('Digit'))return
  if(e.code.startsWith('Digit')&&Object.values(G.Input.MAP[0]).some(keys=>keys.includes(e.code))&&!e.altKey)return
  if(e.code==='Digit6'&&!this.take){for(const f of this.M.fighters)if(f.id==='joey')f.damage=C.rage.threshold;return}
  if(e.code==='Digit1'&&e.shiftKey&&!this.take){
@@ -273,7 +280,7 @@
     }
     leave(screen) { this.scene.stop('Hud'); this.scene.get('Menu').startScreen = screen; this.scene.start(G.LAB?'Fight':'Menu'); }
     setPause(v) {
-      const hud = this.scene.get('Hud'); this.paused = v;Audio8.pause(v);Audio8.ambience(!v);
+      const hud = this.scene.get('Hud'); this.paused = v;document.querySelector('#ui').classList.toggle('labPaused',v);Audio8.pause(v);Audio8.ambience(!v);
       if (v) { this.particlesPaused(true); hud.openMenu('PAUSED', [
         { label: 'RESUME', go: () => this.setPause(false) },
         { label: () => 'BLOOD: ' + (S.blood ? 'ON' : 'OFF'), cycle: () => { S.blood = !S.blood; this.render(); } },
@@ -364,8 +371,15 @@
           s.setScale(.238).setTexture(key, frame).setOrigin(flip ? 1 - ox : ox, oy).setFlipX(flip).setPosition(x, y);
           s.setAlpha(f.invuln > 0 && (this.tickNo >> 2) & 1 ? 0.45 : f.state === 'dash' ? 0.65 : 1);
         }
-        if (!S.dim && f.state==='hit'&&f.t<3)v.body.setTexture('light'+sheet,frame)
-        else if(p&&S.ids[0]===S.ids[1])v.body.setTexture('mirror'+sheet,frame)
+        const kit=this.kits[p],extra=Encore.pose(f,this.M,S.reduce)
+        const mirror=p&&S.ids[0]===S.ids[1]&&(S.contrast||kit.tier===this.kits[0].tier)
+        if(extra>=0){
+          v.body.setTexture(S.contrast?'encore':kit.extra,extra)
+          if(mirror)v.body.setTexture('mirrorencore',extra)
+          if(!S.dim&&f.state==='hit'&&f.t<2)v.body.setTexture('lightencore',extra)
+        }else if(!S.dim&&f.state==='hit'&&f.t<3)v.body.setTexture('light'+sheet,frame)
+        else if(mirror)v.body.setTexture('mirror'+sheet,frame)
+        else if(kit.tier&&!S.contrast)v.body.setTexture(kit.base,frame)
         if(f.state==='air'&&(f.wall||f.kickTicks)){
           const pose=f.kickTicks?2:f.climb&&f.climb%10<7?1:0
           const index=pose*4+['joey','nick','landon','logan'].indexOf(f.id)

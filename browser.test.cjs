@@ -1,0 +1,41 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict')
+;(async()=>{
+ const b=await chromium.launch({executablePath:process.env.CHROME||undefined,args:['--no-sandbox','--enable-unsafe-swiftshader']})
+ try{
+ const p=await b.newPage({viewport:{width:1280,height:720},reducedMotion:'reduce'})
+ const errors=[]
+ p.on('pageerror',e=>{console.error(e);errors.push(e.message)})
+ p.setDefaultTimeout(15000)
+ await p.goto(require('url').pathToFileURL(require('path').resolve('OTTO_BRAWL_ARENA.html')).href)
+ const press=async key=>{await p.keyboard.press(key);await p.waitForTimeout(150)}
+ await p.click('[data-go=train]')
+ await p.waitForSelector('.stageSwitch')
+ const stage=()=>p.evaluate(()=>Settings.arena)
+ for(let n=0;n<5;n++)await press('Tab')
+ assert.equal(await stage(),'roof')
+ await press('F2');assert.equal(await stage(),'train')
+ await p.click('.stageSwitch');assert.equal(await stage(),'roof')
+ await p.click('.stageSwitch');await p.evaluate(()=>document.activeElement.blur())
+ const tile=p.locator('[data-fighter=landon]')
+ for(const [i,id] of ['joey','nick'].entries()){
+  await p.mouse.move(0,0);await tile.hover()
+  assert.equal(await p.locator('.duel h2').nth(i).textContent(),id)
+  assert.equal(await p.locator('.f'+i).evaluate(e=>e.parentNode.dataset.fighter),id)
+  assert.equal(await p.getByRole('button',{name:new RegExp('Lock in .*'+id,'i')}).count(),1)
+  await press('Enter')
+ }
+ await p.waitForFunction(()=>game.scene.isActive('Fight')&&game.scene.keys.Fight.M.phase==='fight')
+ assert.deepEqual(await p.evaluate(()=>Settings.ids),['joey','nick'])
+ await press('F8');await p.waitForSelector('#labMoves')
+ await press('Escape');await p.waitForSelector('.labGuide')
+ assert.equal(await p.locator('.scrim .eyebrow').innerText(),'LAST TRAIN')
+ for(const id of ['labMoves','labline','labhelp'])assert(!await p.isVisible('#'+id))
+ const text=await p.innerText('.labGuide')
+ for(const k of ['F1','F2','F3','F4','F6','F7','F8','F9','F10','Shift+1','Shift+2','6 Joey'])assert(text.includes(k))
+ const box=await p.locator('.labGuide').boundingBox(),menu=await p.locator('.scrim .list').boundingBox()
+ assert(box.x>menu.x+menu.width&&box.x+box.width<=1280&&box.y+box.height<=720)
+ await press('Escape');await p.waitForSelector('#labline');await press('F8')
+ assert.deepEqual(errors,[])
+ console.log('Chromium mixed inputs, F2, focus, locks, training shortcuts, pause, layout and resume passed')
+ }finally{await b.close()}
+})()

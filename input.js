@@ -9,7 +9,12 @@
   const pads = [{ now: {}, edge: {} }, { now: {}, edge: {} }];
 
 /*@bindings*/
-  addEventListener('keydown', e => { if(e.target instanceof HTMLInputElement)return; if (used.has(e.code)) e.preventDefault(); if (!e.repeat) pressed.add(e.code); held[e.code] = true; });
+  addEventListener('keydown', e => { if(e.target instanceof HTMLInputElement)return;
+    if(e.code==='F2'&&G.document?.querySelector('.stageSwitch'))e.preventDefault();
+    if(['Space','Enter'].includes(e.code)&&e.target.closest?.('.select button:focus-visible')){
+      e.preventDefault();if(!e.repeat)e.target.click();return
+    }
+     if (used.has(e.code)) e.preventDefault(); if (!e.repeat) pressed.add(e.code); held[e.code] = true; });
   addEventListener('keyup', e => { held[e.code] = false; });
   addEventListener('blur', flush);
 
@@ -32,7 +37,7 @@
     up: key('KeyW', 'ArrowUp') || pad('navUp'), down: key('KeyS', 'ArrowDown') || pad('navDown'),
     left: key('KeyA', 'ArrowLeft') || pad('navLeft'), right: key('KeyD', 'ArrowRight') || pad('navRight'),
     ok: key('Enter', 'Space', ...MAP.flatMap(row=>row.light).filter(k=>!['KeyA','KeyW','KeyS','KeyD'].includes(k)&&!k.startsWith('Arrow'))) || pad('ok'), back: key('Escape') || pad('back'),
-    stage:key('Tab')||pad('grab'), pause: key('Escape') || pad('start'), debug: key('Backquote', 'F1')
+    stage:key('F2')||pad('grab'), pause: key('Escape') || pad('start'), debug: key('Backquote', 'F1')
   });
   function clear() { pressed.clear(); pads.forEach(p => { p.edge = {}; }); }
   G.Input = { poll, player, menu, clear, MAP, bindings, padOptions, connected:i=>pads[i].index!=null };

@@ -32,10 +32,11 @@
   }
   const key=f.move||scene.inspect||'jab',move=f.d.moves[key]
   const t=Settings.reduce?move.wind:Math.floor(performance.now()/33)%(move.total+16)
-  const frame=Fighter.frameOf({id:f.id,state:'attack',d:f.d,move:key,t:Math.min(t,move.total-1)})
+  const subject={id:f.id,state:'attack',d:f.d,move:key,t:Math.min(t,move.total-1),ground:!['ascend','forwardAir','air','dive'].includes(key)}
+  const alt=Encore.pose(subject,scene.M),frame=alt<0?Fighter.frameOf(subject):alt,sheet=alt<0?f.d.sheet:'encore'
   const ctx=panel.querySelector('canvas').getContext('2d')
-  if(ctx.last!==frame){
-   ctx.clearRect(0,0,256,160);ctx.drawImage(scene.textures.get(f.d.sheet).getSourceImage(),frame%8*256,Math.floor(frame/8)*160,256,160,0,0,256,160);ctx.last=frame
+  if(ctx.last!==sheet+frame){
+   ctx.clearRect(0,0,256,160);ctx.drawImage(scene.textures.get(sheet).getSourceImage(),frame%8*256,Math.floor(frame/8)*160,256,160,0,0,256,160);ctx.last=sheet+frame
   }
   panel.querySelector('aside div').textContent=move.title+' • '+(move.next?'On contact + 2f: '+Object.keys(move.next).join(' / '):'No chain cancel')
   if(panel.dataset.current!==key){
@@ -46,7 +47,7 @@
  function coach(scene){
   if(scene.take)return '1  Retry exchange   /   F2  Freeze   /   F3  Step'
   if(scene.route)return (scene.verdict||Routes.patterns[scene.M.ids[1]].label)+'   /   1 Retry   /   Shift + 1 Exit'
-  if(scene.lesson==null)return '6 Rage　Shift + 1  Drill　 Shift + 2  Replay　 F1  Boxes　 F2  Freeze　 F3  Step　 F4  Record　 F6  Loop　 F7 Guard　 F8 Moves　 F9 Lesson　 F10 Launch control'
+  if(scene.lesson==null)return '1  Reset     •     F2  Freeze     •     F8  Moves     •     Esc  All shortcuts'
   const key=id=>Input.bindings.label(Input.MAP[0][id][0])
   const pad=id=>Input.padOptions.name(0,id)
   const labels=Input.connected(0)?['Stick',pad(2),'↑ + '+pad(1),pad(6),pad(0)]:[key('left')+' / '+key('right'),key('up'),key('up')+' + '+key('lift'),key('block'),key('light')]
@@ -55,5 +56,11 @@
   if(scene.M.phase==='fight'&&step[1](...scene.M.fighters))scene.lesson++
   return 'BASICS　'+Math.min(scene.lesson+1,5)+'/5　'+(lessons[scene.lesson]?lessons[scene.lesson][0]+'   ['+labels[scene.lesson]+']':'Complete!')+'　 /　 F9 skip'
  }
- G.Drills={draw,coach}
+ const guide='<aside class="labGuide"><strong>TRAINING　 /　 SHORTCUTS</strong>'+[
+  ['SETUP','1 Reset / retry','2 Toggle guard','3 Fill meter','4 Dummy +25%','5 Wall drill','6 Joey rage'],
+  ['ANALYZE','F1 / ` Hitboxes','F2 Freeze / play','F3 Step frozen','F7 Guard after hit','F8 Move data','F10 DI + tech'],
+  ['PRACTICE','F4 Record P2 / stop','F6 Loop recording','F9 Basics / exit','Shift+1 Route / exit','Shift+2 Last replay']
+ ].map(([h,...rows])=>'<section><b>'+h+'</b>'+rows.map(r=>'<div>'+r+'</div>').join('')+'</section>').join('')+
+ '<small>Use Alt with a bound number. Recording needs free practice. Replay limits drill controls.</small></aside>'
+ G.Drills={draw,coach,guide}
 })(window)

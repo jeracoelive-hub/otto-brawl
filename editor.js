@@ -28,7 +28,7 @@ function controls(back,where=root){
  <div class="kbInfo"><span>Menu • Bottom confirms / Right returns</span><span>LS / RS　 Left / right stick</span><span>Start　 Pause</span></div>
  </div>
  <div class="keyView"><div class="kbGrid">${groups.map(([title,...rows])=>`<section><div class="kbRow kbTitle"><strong>${title}</strong><span>Gamepad</span><span>Primary</span><span>Alt key</span></div>${rows.map(([id,title,pad])=>`<div class="kbRow"><strong>${title}</strong><span>${pad}</span><button data-key="${id}" data-slot="0"></button><button data-key="${id}" data-slot="1"></button></div>`).join('')}</section>`).join('')}</div>
- <div class="kbInfo"><span>Esc　 Pause / back</span><span>F1　 Hitboxes</span><span>1–5　 Training</span><span>Wall climb　 Hold toward wall + jump</span></div>
+ <div class="kbInfo"><span>Esc　 Pause / back</span><span>F1　 Hitboxes</span><span>Training　 Esc for shortcuts</span><span>Wall climb　 Hold toward wall + jump</span></div>
  </div><footer><button hidden data-act="tune">Customize</button><button data-act="tap" hidden></button><div><small id="kbState"></small><div role="status" aria-live="polite" id="kbHint"></div></div>
  <button data-act="reset">Reset both</button><button data-act="cancel">Back</button><button data-act="save">Save changes</button></footer></section>`,'city keyboard',where)
  const panel=where.querySelector('#keyStudio')
