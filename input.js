@@ -11,7 +11,7 @@
 /*@bindings*/
   addEventListener('keydown', e => { if(e.target instanceof HTMLInputElement)return;
     if(e.code==='F2'&&G.document?.querySelector('.stageSwitch'))e.preventDefault();
-    if(['Space','Enter'].includes(e.code)&&e.target.closest?.('.select button:focus-visible')){
+    if(['Space','Enter'].includes(e.code)&&e.target?.closest?.('.select button:focus-visible')){
       e.preventDefault();if(!e.repeat)e.target.click();return
     }
      if (used.has(e.code)) e.preventDefault(); if (!e.repeat) pressed.add(e.code); held[e.code] = true; });

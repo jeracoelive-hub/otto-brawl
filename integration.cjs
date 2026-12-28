@@ -1,9 +1,12 @@
 const assert=require('node:assert/strict'),WS=require('ws'),{spawn}=require('node:child_process'),fs=require('node:fs')
-const tmp=fs.mkdtempSync(require('node:path').join(require('node:os').tmpdir(),'otto-'))
+const tmp=fs.mkdtempSync(require('node:path').join(__dirname,'otto-'))
+const sqlite=require('node:sqlite')
+fs.writeFileSync(tmp+'/.otto-volume','')
+const delay=ms=>new Promise(done=>setTimeout(done,ms))
 const port=18182,host='127.0.0.1:'+port
 let server
 async function start(){
- server=spawn(process.execPath,['server.cjs'],{env:{...process.env,DB_PATH:tmp+'/db',PORT:port},stdio:['ignore','pipe','inherit']})
+ server=spawn(process.execPath,['server.cjs'],{env:{...process.env,REQUIRE_DISK:'1',DB_PATH:tmp+'/db',PORT:port},stdio:['ignore','pipe','pipe']})
  await require('node:events').once(server.stdout,'data')
 }
 async function client(session,token){
@@ -42,6 +45,9 @@ async function run(){
  const state=await rejoined.call('resume',{ticket:invite.ticket,match:invite.match})
  assert.equal(state.type,'snapshot');assert.equal(JSON.parse(state.state).arena,'train')
  assert.equal((await a.next()).type,'network')
+ const replay=await client(null,b.hello.token)
+ assert.equal((await replay.call('resume',{ticket:invite.ticket,match:invite.match})).type,'exit')
+ replay.ws.close()
  a.send('input',{keys:{left:true,down:true},match:invite.match,seq:2})
  a.send('input',{keys:{},match:invite.match,seq:1})
  assert.equal((await a.next()).w,1)
@@ -63,9 +69,27 @@ async function run(){
  const other=await b2.call('play',{mode:'custom',id:'joey',code:duel.code})
  const host=await a.next()
  assert.equal(other.match,host.match)
+ const probe=new sqlite.DatabaseSync(tmp+'/db')
+ probe.exec("CREATE TRIGGER fault BEFORE INSERT ON fighter_xp WHEN NEW.fighter='joey' BEGIN SELECT RAISE(ABORT,'injected'); END")
+ a.send('leave',{match:invite.match})
  a.send('ready');b2.send('ready')
  b2.send('input',{match:other.match,seq:1,keys:{right:true,down:true}})
+ let failed=false
+ server.stderr.on('data',chunk=>{
+   if(chunk.toString().includes('Settlement retry')){
+    failed=true
+    assert.equal(probe.prepare('SELECT count(*) n FROM fighter_xp').get().n,0)
+    assert.equal(probe.prepare('SELECT count(*) n FROM settled WHERE id=?').get(host.match).n,0)
+    probe.exec('DROP TRIGGER IF EXISTS fault')
+   }
+ })
  const [win,loss]=await Promise.all([a.next(),b2.next()])
+ assert(failed);assert.equal(JSON.parse(win.state).phase,'over')
+ a.send('ready');b2.send('ready');a.send('leave',{match:host.match})
+ await delay(80)
+ assert.equal(probe.prepare('SELECT count(*) n FROM settled WHERE id=?').get(host.match).n,1)
+ assert.equal(probe.prepare('SELECT sum(xp) n FROM fighter_xp').get().n,55)
+ probe.close()
  assert.equal(win.reward.id,'nick');assert.equal(win.reward.xp,35)
  assert.equal(loss.reward.xp,20);assert.equal(win.rating,1000)
  await Promise.all([a.call('play',match),b2.call('play',match)])
@@ -74,6 +98,11 @@ async function run(){
  await new Promise(r=>setTimeout(r,150))
  await b2.call('leave');assert.equal((await a.next()).rating,1016)
  a.ws.close();b2.ws.close()
+ server.kill();await require('node:events').once(server,'exit');
+ await start()
+ const retained=await client(acc.session)
+ assert.deepEqual(retained.hello.mastery,{nick:35})
+ retained.ws.close()
  server.kill();await require('node:events').once(server,'exit');
  const {copy}=require('./storage.cjs')
  await copy(tmp+'/db',tmp+'/backup')

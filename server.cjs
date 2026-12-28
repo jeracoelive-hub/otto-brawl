@@ -56,10 +56,11 @@ const xpRows=db.prepare('SELECT fighter,xp FROM fighter_xp WHERE token=?')
 const awardXP=db.prepare('INSERT INTO fighter_xp VALUES(?,?,?) ON CONFLICT(token,fighter) DO UPDATE SET xp=xp+excluded.xp RETURNING xp')
 const account=require('./accounts.cjs')(db,send,get)
 db.exec('CREATE TABLE IF NOT EXISTS settled(id TEXT PRIMARY KEY, ended INTEGER)')
-const settle=db.prepare('INSERT OR IGNORE INTO settled VALUES(?,?)')
+const settle=require('./settlement.cjs')
 const tickets=new Map()
 function disconnect(p){
  const g=p.game
+ if(g?.closing)return
  if(!g?.live)return leave(p)
  p.keys={}
  p.absent=Date.now()+10000
@@ -68,7 +69,7 @@ function disconnect(p){
 }
 function resume(p,msg){
  const old=tickets.get(msg.ticket),g=old?.game
- if(!g||old.absent<Date.now()||old.token!==p.token||busy.has(p.token)&&p.game||g.id!==msg.match)
+ if(!g||g.closing||old.absent<Date.now()||old.token!==p.token||busy.has(p.token)&&p.game||g.id!==msg.match)
   return send(p,'exit',{reason:'Session expired • return to lobby'})
  tickets.delete(msg.ticket)
  const slot=g.ps.indexOf(old)
@@ -86,15 +87,18 @@ function free(p){
  waiting.delete(p);p.code=p.game=null
 }
 function finish(g,w,reason){
- if(!games.delete(g))return
+ if(!games.has(g)||g.closing)return
+ g.closing=true
+ const attempt=(n=0)=>{
+ let change=0,rows
+ const rewards=[]
+ try{
  const ranked=g.mode==='ranked'&&w>=0
  const old=g.ps.map(p=>get.get(p.token).rating)
- const change=ranked?Math.round(32*((w===0?1:0)-1/(1+10**((old[1]-old[0])/400)))):0
- const rewards=[]
+ change=ranked?Math.round(32*((w===0?1:0)-1/(1+10**((old[1]-old[0])/400)))):0
  const completed=!reason&&w>=0&&g.m.phase==='over'&&g.ps.some(p=>p.name)
  if(ranked||completed){
- db.exec('BEGIN IMMEDIATE')
- if(!settle.run(g.id,Date.now()).changes){db.exec('ROLLBACK');g.ps.forEach(free);return}
+ const fresh=settle(db,g.id,()=>{
  if(completed)g.ps.forEach((p,i)=>{
   if(!p.name)return
   const id=g.m.ids[i],amount=Mastery.reward(id,w===i,g.stats[i])
@@ -105,14 +109,30 @@ function finish(g,w,reason){
  g.ps.forEach((p,i)=>update.run(i?-change:change,p.token))
  g.ps.forEach((p,i)=>db.prepare('INSERT INTO results VALUES(?,?,?,?,?)').run(p.token,g.ps[1-i].name,Number(w===i),i?-change:change,Date.now()))
  }
- db.exec('COMMIT')
+ })
+ if(!fresh){
+   games.delete(g)
+   for(const p of g.ps){free(p);send(p,'exit',{match:g.id,reason:'Already settled • check profile'})}
+   return
  }
+ }
+ rows=g.ps.map(p=>get.get(p.token))
+ }catch(err){
+  console.warn('Settlement retry',n,err.code)
+  if(n<4)return setTimeout(()=>attempt(n+1),125*2**n)
+  games.delete(g)
+  for(const p of g.ps){free(p);send(p,'exit',{match:g.id,reason:'Save failed • check profile before replaying'})}
+  return
+ }
+ games.delete(g)
  const offer=!reason?{ps:g.ps,id:g.id,until:Date.now()+60000,votes:new Set()}:null
  g.ps.forEach((p,i)=>{
  free(p)
  p.offer=offer
- send(p,reason?'exit':'result',{match:g.id,...get.get(p.token),change:i?-change:change,reason,w,reward:rewards[i]})
+ send(p,reason?'exit':'result',{match:g.id,...rows[i],change:i?-change:change,reason,w,state:reason?undefined:Timeline.snapshot(g.m),reward:rewards[i]})
  })
+ }
+ attempt()
 }
 function leave(p){
  const g=p.game
@@ -158,13 +178,16 @@ function handle(p,msg){
   return
  }
  if(type==='dismiss'){p.offer=null;return}
+ if(p.game&&msg.match&&msg.match!==p.game.id)return
+ if(p.game?.closing)return
  if(type==='leave')return leave(p)
  if(p.game){
- if(msg.match&&msg.match!==p.game.id)return
+
  if(type==='sync'&&p.ready&&(!p.lastSync||Date.now()-p.lastSync>500)){
   p.lastSync=Date.now()
   return send(p,'snapshot',{match:p.game.id,tick:p.game.tick,state:Timeline.snapshot(p.game.m)})
  }
+ if(type==='input'&&(!p.ready||!msg.keys))return
  if(type==='input'&&msg.seq!=null){
   if(!Number.isSafeInteger(msg.seq)||msg.seq<=p.seq)return
   p.seq=msg.seq
@@ -217,6 +240,7 @@ setInterval(()=>{
 setInterval(()=>{
  const now=performance.now()
  for(const g of games){
+ if(g.closing)continue
  if(!g.live){
  if(Date.now()>g.deadline){finish(g,-1,'Match timed out');continue}
  if(!g.ps.every(p=>p.ready))continue

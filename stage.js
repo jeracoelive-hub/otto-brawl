@@ -1,5 +1,39 @@
 (function(G){
 const S=G.Settings
+// Static trim lives below the collision surface, leaving the fighter silhouettes clear.
+function trim(scene,rail){
+ const g=scene.add.graphics().setDepth(1.15)
+ for(const {x,y,w,solid} of CFG.arenas[scene.M.arena]){
+  const ink=rail?0x0d1628:0x481e31,accent=rail?0xffc751:0xffde86
+  for(const side of [0,1]){
+   const a=side?x+w-7:x
+   g.fillStyle(ink).fillRect(a,y+1,7,solid?12:5)
+   g.fillStyle(accent).fillRect(a+1,y+1,5,2)
+   if(solid){
+    for(let i=0;i<2;i++)g.fillTriangle(a+1,y+4+4*i,a+6,y+4+4*i,a+3.5,y+7+4*i)
+   }
+  }
+  if(!solid)continue
+  if(rail){
+   for(let j=x+9;j<x+w-12;j+=8){
+    g.fillStyle(ink).fillRect(j,y+2,8,4)
+    g.fillStyle(accent).fillTriangle(j,y+6,j+4,y+2,j+6,y+6)
+   }
+   for(let j=x+22;j<x+w-20;j+=40){
+    g.fillStyle(ink).fillRect(j-9,y+14,19,6)
+    for(let k=0;k<5;k++)g.fillStyle(0x56c9cb,.8).fillRect(j-7+k*3,y+15,1,4)
+   }
+  }else{
+   for(let j=x+18;j<x+w-12;j+=26){
+    g.fillStyle(ink).fillRect(j-1,y+8,2,11)
+    g.fillStyle(0x612932).fillRect(j-4,y+15,8,10)
+    g.fillStyle(0xf99347).fillRect(j-3,y+16,6,7)
+    g.fillStyle(accent).fillRect(j-1,y+16,2,6)
+    g.fillStyle(ink).fillRect(j-5,y+14,10,2).fillRect(j-2,y+25,4,2)
+   }
+  }
+ }
+}
 class Midnight{
  constructor(s){
   this.s=s
@@ -45,6 +79,7 @@ class Midnight{
     for(let a of [x+9,x+w-9])g.fillStyle(0x211936).fillTriangle(a-5,y+5,a+5,y+5,a,y+11).fillStyle(0xe647b8).fillRect(a-2,y+6,4,1)
    }
   }
+  trim(s,true)
   this.rims=s.add.graphics().setDepth(1.3)
  }
  paint(){
@@ -76,7 +111,16 @@ class Midnight{
     const left=x+car*91
     g.fillStyle(0x183047,.94).fillRoundedRect(left,216,89,28,4)
     g.fillStyle(0xdda846,.8).fillRect(left,237,89,2)
-    for(let i=0;i<6;i++)g.fillStyle(0x89d8de,.42).fillRect(left+4+i*14,221,10,9)
+    for(let i=0;i<6;i++){
+     const a=left+4+i*14
+     g.fillStyle((i+car)%3?0x8cdde6:0xf7bc78,.45).fillRect(a,221,10,9)
+     if(S.quality&&i%2===car%2)g.fillStyle(0x162b40).fillCircle(a+6,226,1.5).fillRect(a+4,228,4,2)
+    }
+    for(const d of [16,58]){
+     g.fillStyle(0x102236).fillRect(left+d,219,12,22)
+     g.fillStyle(0x7399a7).fillRect(left+d+1,222,4,7).fillRect(left+d+7,222,4,7)
+    }
+    if(car===4&&S.lights)g.fillStyle(0xffdfa2).fillRect(left+84,234,4,2)
    }
    if(t%900===260&&this.lastSound!==t){this.lastSound=t;Audio8.play('train')}
    return
@@ -192,6 +236,7 @@ class Piazza{
   this.pan=s.add.image(320,180,'piazza').setDepth(-5)
   this.air=s.add.graphics().setDepth(-4)
   this.tint=s.add.rectangle(320,180,1,1,0x140f2d).setDepth(-3)
+  trim(s,false)
   this.rim=s.add.graphics().setDepth(1.2)
   CFG.arenas[s.M.arena].forEach((p,i)=>masonry(s,p,i))
  }
@@ -218,6 +263,13 @@ class Piazza{
     const u=((t*1.8+i*17)%l)/l,side=i%2?1:-1
     const px=a+side*(d*(.78+.05*(i%5))+(d>8?5:1)*Math.sqrt(u))
     g.fillStyle(i%3?0xe9ffff:0x7cdfff,.7*(1-u*.6)).fillRect(Math.round(px),b+Math.floor(u*l),1.5,3)
+   }
+  }
+  if(S.quality&&S.lights&&!S.dim&&!S.contrast){
+   for(let i=0;i<6;i++){
+    const angle=(t*.01+i)*2
+    const u=410+Math.round(Math.sin(angle)*55)
+    g.fillStyle(0xfff7cc,.45).fillRect(u,306+i%3*3,6,1)
    }
   }
   if(!S.particles)return

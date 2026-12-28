@@ -10,7 +10,10 @@
   function think(ai, me, foe) {
     if(me.wall)return {left:me.wall<0,right:me.wall>0,up:true,upP:me.wallTime===3}
     if(!me.ground&&me.y>270&&me.state==='air'){
-      const s=me.x<110?1:me.x>530?-1:me.x<320?-1:1
+      const decks=me.platforms.filter(p=>p.solid)
+      const landing=decks.map(p=>Math.max(p.x+10,Math.min(me.x,p.x+p.w-10)))
+       .sort((a,b)=>Math.abs(a-me.x)-Math.abs(b-me.x))[0]
+      const s=Math.sign(landing-me.x)
       return {left:s<0,right:s>0,up:true,upP:me.vy>0&&me.jumps>0,riseP:me.vy>0&&!me.jumps&&!me.riseUsed}
     }
     const r = ai.rand, lv = ai.lv, o = {};
@@ -31,7 +34,24 @@
        else if(me.id==="joey"&&ax<19&&r()<.65)p.attack='skill'
        else if(me.id==='nick'&&ax>25&&ax<50&&solid(me,me.x+side*40))p.attack='drive'
        else if(ax<16&&foe.state==='block')p.attack='grab'
-       else if(me.id==='logan'&&ax<35&&!me.cool.skill)p.attack='skill'
+       else if(me.id==='logan'&&ax<35&&!me.hot&&me.charge<64&&!me.cool.skill)p.attack='skill'
+      }
+      // Logan spends heat on cover against a committed approach, not a delayed mine at point blank.
+      if(me.id==='logan'&&me.ground&&Math.abs(dy)<25&&r()<lv.attack*.34){
+        const closing=foe.vx*side<-.8
+        const threat=foe.state==='attack'||foe.shots.some(q=>Math.abs(q.x-me.x)<48)
+        const tech=!me.hot&&me.charge<=65
+        if(p.attack==='skill'||p.attack==='light'&&ax<22)p.attack=null
+        if(threat&&ax<43&&tech&&!me.cool.lift&&!me.shield&&r()<lv.attack){
+          p.attack='lift';p.block=0;p.jump=p.dash=false
+        }else if(!p.block&&!p.jump&&r()<lv.attack){
+          if(me.meter===100&&ax>28&&ax<145&&!closing)p.attack='ult'
+          else if(ax<17&&foe.state==='block')p.attack='grab'
+          else if(ax<32&&under(me,me.x+side*23,me.y))p.attack=ax<13?'low':'drive'
+          else if(ax<55&&ax>=25&&closing&&tech&&!me.cool.skill)p.attack='skill'
+          else if(ax>35&&ax<160&&!me.hot)p.attack=!me.specialCd&&Math.abs(foe.vx)<.65?'special':'light'
+        }
+        if(p.attack==='drive'||p.attack==='lift'||p.attack==='skill')p.dash=false
       }
       if (dy < -30 && ax < 100 && r() < 0.6) p.jump = true;
       if (dy > 30 && me.ground) p.down = true;
@@ -52,6 +72,7 @@
     // footing, checked every tick: jump the gap, never walk off the edge, recover when over the void
     if (me.ground) {
       ai.cross=0
+      if(me.id==='logan'&&o.driveP&&!under(me,me.x+side*25,me.y)){delete o.driveP;o.lowP=ax<16}
       if (want && !under(me,me.x + want * 14, me.y)) { if (under(me,me.x + want * 83, me.y) && ax > 50) {o.upP = true;ai.cross=want;delete o.dashP;delete o.specialP;delete o.driveP} else want = 0; }
       if (o.dashP && !under(me,me.x + me.dir * 65, me.y)) o.dashP = false;
     } else if(ai.cross&&me.y<270){want=ai.cross;o.up=true;if(me.vy>0&&me.jumps&&!under(me,me.x,me.y))o.upP=true}

@@ -85,6 +85,7 @@ const intel={
 const invite=location.hash.match(/^#room=([0-9A-F]{6})$/i)?.[1].toUpperCase()
 const stageName=k=>k==='train'?'Last Train':'Piazza Nuova'
 const N=G.Arena={arena:'roof',online:false,frames:[],pick:'joey',wins:3,send(type,data={}){
+ if(type==='leave'&&this.ticket&&this.match&&S.mode==='online')data.match=this.match
  if(type==='input'){data.match=this.match;data.seq=++this.seq;data.intended=this.tick+1}
  if(this.ws?.readyState===1)this.ws.send(JSON.stringify({type,...data}))
 },cancel(){this.send('leave');this.active=false;this.menu.show('title')}}
@@ -101,8 +102,7 @@ function connect(){
  N.online=false;N.name=null;document.querySelector('#profile')?.remove()
  if(N.active&&N.ticket&&N.menu?.scene.get('Fight').scene.isActive()){
   N.rejoining=true;N.note='Reconnecting • controls suspended';N.frames=[]
-  clearTimeout(N.disconnectTimer)
-  N.disconnectTimer=setTimeout(()=>{if(N.rejoining)exit('Lost connection')},10500)
+  if(!N.disconnectTimer)N.disconnectTimer=setTimeout(()=>{if(N.rejoining)exit('Lost connection')},10500)
  }else if(N.active)exit('Connection lost')
  else refresh()
  setTimeout(connect,N.rejoining?850:3500)
@@ -111,7 +111,13 @@ function connect(){
  const m=JSON.parse(e.data)
  if(m.type==='frame'){
  if(N.active&&m.match===N.match)N.frames.push(m)
- if(N.frames.length>1800){N.send('leave');exit('Match ended • Client too far behind')}
+ if(N.frames.length>120){
+  const f=N.menu.scene.get('Fight')
+  if(f.scene.isActive()&&!f.awaitSync){
+   f.awaitSync=true;f.syncAt=f.time.now;f.projection=null;N.send('sync',{match:N.match})
+  }
+  N.frames=[]
+ }
  return
  }
  if(m.rating!=null){N.rating=m.rating;N.games=m.games}
@@ -138,12 +144,12 @@ function connect(){
  if(m.type==='network'){N.note=m.note;return}
  if(m.type==='snapshot'&&m.match===N.match){
   const f=N.menu.scene.get('Fight')
-  N.frames=[];N.tick=m.tick;N.prev=null;N.note='';N.ticket=m.ticket||N.ticket
-  N.rejoining=false;clearTimeout(N.disconnectTimer)
+  N.frames=[];N.tick=m.tick;f.motion=[];f.impact=null;f.finish=new G.Finish();N.prev=null;N.note='';N.ticket=m.ticket||N.ticket
+  N.rejoining=false;clearTimeout(N.disconnectTimer);N.disconnectTimer=null
   f.M=Timeline.restore(m.state);f.resetProjection();f.awaitSync=false;f.tape=new Timeline.Tape();f.camera.update(f.M.fighters,true)
   I.bindings.flush();return
  }
- if(m.type==='exit')exit(m.reason+(m.w>=0?(N.slot===m.w?' • You win':' • You lose'):'')+(m.change?' • '+(m.change>0?'+':'')+m.change+' rating':''))
+ if(m.type==='exit'&&(!m.match||m.match===N.match))exit(m.reason+(m.w>=0?(N.slot===m.w?' • You win':' • You lose'):'')+(m.change?' • '+(m.change>0?'+':'')+m.change+' rating':''))
  if(m.type==='waiting'){N.code=m.code;N.menu.show('waiting')}
  if(m.type==='pair'){
  N.invite=null;N.ticket=m.ticket;N.match=m.match;N.tick=0;N.seq=0;N.note='';S.arena=m.arena
@@ -152,7 +158,17 @@ function connect(){
  const old=N.menu.scene.get('Fight')
  if(old.scene.isActive())old.leave('vs');else N.menu.show('vs')
  }
- if(m.type==='result'&&m.match===N.match){N.result=m;N.active=false;if(m.reward)N.mastery[m.reward.id]=m.reward.xp;report()}
+ if(m.type==='result'&&m.match===N.match){
+ const f=N.menu.scene.get('Fight')
+ if(m.state&&(f.awaitSync||N.frames.length===0||N.frames.length>60)){
+   const final=Timeline.restore(m.state)
+   if(f.M.phase!=='over'&&final.phase==='over'){
+    f.M=final;N.frames=[];f.awaitSync=false;f.projection=null
+    N.result=m;N.active=false
+    f.onEvent({type:'matchover',winner:final.winner})
+   }
+ }
+ N.result=m;N.active=false;if(m.reward)N.mastery[m.reward.id]=m.reward.xp;report()}
  }
 }
 function rewardText(a){
@@ -166,7 +182,7 @@ function report(){
 }
 function refresh(){if(N.menu?.loadingRoster)return;if(['title',...modes].includes(N.menu?.screen))N.menu.show(N.menu.screen)}
 function exit(reason){
- N.active=false;N.rejoining=false;N.ticket=null;N.msg=reason
+ clearTimeout(N.disconnectTimer);N.disconnectTimer=null;N.active=false;N.rejoining=false;N.ticket=null;N.msg=reason
  const fight=N.menu.scene.get('Fight')
  if(fight.scene.isActive())fight.leave('title')
  else if(N.menu.screen==='starting')N.abort=true
@@ -354,7 +370,7 @@ class Menu extends Phaser.Scene{
    btn.textContent='F2  /  '+stageName(S.arena)
    btn.setAttribute('aria-label','Change arena · '+stageName(S.arena)+' · F2')
   }
-  btn.setAttribute('aria-keyshortcuts','F2');btn.onclick=()=>{S.arena=S.arena==='train'?'roof':'train';show()};show();$('.roster').append(btn)
+  btn.setAttribute('aria-keyshortcuts','F2');btn.onclick=e=>{if(e?.detail)btn.blur();S.arena=S.arena==='train'?'roof':'train';show()};show();$('.roster').append(btn)
  }
  $('#back').onclick=back;this.cards=all('.duel');this.card(0);this.card(1)
  }
@@ -387,7 +403,7 @@ class Menu extends Phaser.Scene{
   if(!dummy&&!cpu)el.querySelector('.role').insertAdjacentHTML('afterend','<div class="kitLine">LV '+xp.level+'　/　'+Encore.styles[Encore.look(xp.xp)]+'　·　'+xp.xp%100+'/100 XP</div>')
   const focus=this.locks[this.focus]?1-this.focus:this.focus
   this.focus=focus
-  $('.grid').innerHTML=ids.map((k,j)=>'<button class="portrait tile" aria-label="Select '+k+'" style="'+style(k)+'">'+this.picks.map((v,q)=>v===k?'<span class="flag f'+q+'">'+(q&&S.mode==='cpu'?'CPU':'P'+(q+1))+'</span>':'').join('')+'</button>').join('')
+  $('.grid').innerHTML=ids.map((k,j)=>'<button class="portrait tile" aria-label="Select '+k+'" style="'+style(k)+'">'+this.picks.map((v,q)=>v===k?'<span class="flag f'+q+'">'+(q&&S.mode==='train'?'DUMMY':q&&S.mode==='cpu'?'CPU':'P'+(q+1))+'</span>':'').join('')+'</button>').join('')
   all('.tile').forEach((b,j)=>{
    b.dataset.fighter=ids[j]
    b.setAttribute('aria-label','Choose '+ids[j]+' for '+(this.focus?(S.mode==='train'?'dummy':S.mode==='cpu'?'CPU':'P2'):'P1'))

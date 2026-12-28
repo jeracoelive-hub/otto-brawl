@@ -1,0 +1,6 @@
+10000 {"joey/joey":[301,324,0,16],"nick/joey":[284,341,0,8],"landon/joey":[238,387,0,7],"logan/joey":[278,347,0,36],"joey/nick":[340,285,0,7],"nick/nick":[300,325,0,8],"landon/nick":[295,330,0,4],"logan/nick":[281,344,0,40],"joey/landon":[367,258,0,9],"nick/landon":[344,280,1,4],"landon/landon":[304,321,0,0],"logan/landon":[327,298,0,23],"joey/logan":[360,264,1,25],"nick/logan":[338,286,1,41],"landon/logan":[286,339,0,19],"logan/logan":[307,318,0,73]}
+{"usage":{"jab":38068,"skill":43732,"lift":5893,"special":47258,"kick":8124,"ultimate":21214,"forwardAir":15533,"drive":8003,"grab":6216,"low":6433,"jab2":942,"interrupted":3326,"ascend":1347,"air":2007,"dive":11},"recovery":{"hotMines":0,"overheats":4655,"attempts":2507,"landings":2359}}
+joey 2142 3750 57.12
+nick 1925 3750 51.33
+landon 1655 3750 44.13
+logan 1775 3750 47.33

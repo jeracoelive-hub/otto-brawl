@@ -3,3 +3,8 @@
 *.log
 .git
 web/
+OTTO_BRAWL_ARENA.html
+*.db*
+.otto-volume
+data/
+backups/

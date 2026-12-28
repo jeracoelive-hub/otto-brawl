@@ -17,7 +17,7 @@ function pair(mode){
  }
  if(m.type==='exit')throw Error(m.reason)
  if(m.type==='result'){
- console.log(mode,m)
+ console.log(mode,m.w,m.rating,m.games)
  assert.equal(m.games,mode==='ranked'?1:0)
  assert.equal(m.w,1)
  p.close()

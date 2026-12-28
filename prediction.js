@@ -1,7 +1,7 @@
 // Speculative states are disposable. Only confirmed frames emit effects or update HUD.
 ;(function(G){
  class Prediction{
-  constructor(slot,limit=6){
+  constructor(slot,limit=8){
    this.slot=slot;this.limit=limit;this.pending=[];this.corrections=0;this.maxDepth=0;this.remote={}
   }
   confirm(frame,confirmed,defer=false){

@@ -2,8 +2,15 @@ const {DatabaseSync,backup}=require('node:sqlite')
 const fs=require('node:fs'),path=require('node:path')
 function open(){
  const file=process.env.DB_PATH||'arena.sqlite'
- if(process.env.REQUIRE_DISK==='1'&&(!path.isAbsolute(file)||file.startsWith('/tmp/')||!fs.existsSync(path.join(path.dirname(file),'.otto-volume'))))
-  throw Error('Configure DB_PATH and mark the mounted database directory before starting')
+ if(process.env.REQUIRE_DISK==='1'){
+  const dir=fs.realpathSync(path.dirname(file))
+  const marker=path.join(dir,'.otto-volume')
+  if(!path.isAbsolute(file)||/^\/(tmp|var\/tmp|dev\/shm)(\/|$)/.test(dir)||
+     !fs.existsSync(marker)||!fs.lstatSync(marker).isFile()||
+     fs.lstatSync(file,{throwIfNoEntry:false})?.isSymbolicLink())
+   throw Error('Configure DB_PATH and mark the mounted database directory before starting')
+  fs.accessSync(dir,fs.constants.W_OK)
+ }
  return new DatabaseSync(file)
 }
 async function copy(src,dest){

@@ -1,3 +1,5 @@
+> **Fight Night acceptance build** • See FIGHT-NIGHT.md for setup, current test evidence and limitations. Hosted links and earlier test notes below describe previous versions.
+
 # OTTO BRAWL • Midnight District
 
 [Play the preview](https://otto-brawl-midnight.onrender.com/) · [Production reference](https://otto-brawl.onrender.com/)
@@ -31,9 +33,9 @@ Use Controls → Controller → Customize to swap two actions, adjust dead zone 
 
 ### Training
 
-Tab changes the stage during training selection. Last Train is also available in Custom. Both public queues use Rooftops. Choose the rival as the dummy and press Shift + 1 to toggle their attack drill. Use 1 to reset. Try Nick against Joey, step back as Cyber Grapple starts, then move in and jab during recovery.
+Tab moves keyboard focus. Use F2, the arena button or controller grab to change the training stage. Last Train is also available in Custom. Both public queues use Piazza Nuova. Choose the rival as the dummy and press Shift + 1 to toggle their attack drill. Use 1 to reset. Try Nick against Joey, step back as Cyber Grapple starts, then move in and jab during recovery.
 
-- 2 toggles guard, 3 fills meter, 4 adds 25% damage and 5 sets up wall recovery.
+- 2 toggles guard, 3 fills meter, 4 adds 25% damage and 5 sets up wall recovery. 6 sets Joey to the rage threshold. Shift + 2 loads the last compatible replay. Use Alt with remapped numbers. Escape opens the shortcut guide.
 - F1 shows collision boxes. F2 freezes, F3 advances a tick, F4 records up to 600 ticks and F6 loops them on the dummy.
 - F7 guards after damage. F8 opens move data. Click a row for a looping example. F9 starts or skips the lesson.
 - F10 enables experimental launch steering and a directional get-up in Training only. Hold a direction during launch or as knockdown ends.
@@ -75,7 +77,7 @@ Prediction is off by default. Only custom online rooms honor `?predict=1&netstat
 
 ## Hosting, data and rollback
 
-Use one HTTPS instance with WebSocket upgrades at /arena and health checks at /health. The Docker default uses /tmp/arena.sqlite. [Render free services](https://render.com/docs/free) have temporary storage. Persistent hosting requires an approved paid instance plus disk billed by capacity. Verify the recurring total against [current pricing](https://render.com/pricing) before ordering. No paid resources were created.
+Use one HTTPS instance with WebSocket upgrades at /arena and health checks at /health. The Docker default requires a marked writable /data volume with REQUIRE_DISK=1 and DB_PATH=/data/arena.sqlite. [Render free services](https://render.com/docs/free) have temporary storage. Persistent hosting requires an approved paid instance plus disk billed by capacity. Verify the recurring total against [current pricing](https://render.com/pricing) before ordering. No paid resources were created.
 
 1. Obtain an authorized export of the existing database before any restart or migration. No production export has been obtained. If extraction is unavailable, stop and request a decision about data loss.
 2. On the host, run `node storage.cjs /path/arena.sqlite /private/backup.sqlite`. Keep verified copies encrypted off-host and outside Git. Use a new destination each time. The tool refuses overwrites.

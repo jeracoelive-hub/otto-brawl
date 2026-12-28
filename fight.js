@@ -307,12 +307,17 @@
        }
        if(n.rejoining){this.projection=null;G.Input.clear();this.render();return}
        const keys=document.hidden?{}:G.Input.player(0),sig=JSON.stringify(keys)
-       if(sig!==n.prev||Object.keys(keys).some(k=>k.endsWith('P')&&keys[k])){
-          n.send('input',{keys});n.prev=sig
+       if(sig!==n.prev||time-(n.lastInput||0)>250||Object.keys(keys).some(k=>k.endsWith('P')&&keys[k])){
+          n.send('input',{keys});n.prev=sig;n.lastInput=time
        }
        G.Input.clear()
-       if(this.awaitSync){if(time-this.syncAt>700){n.send('sync',{match:n.match});this.syncAt=time}this.render();return}
-       const resync=()=>{this.awaitSync=true;this.syncAt=time;this.projection=null;n.send('sync',{match:n.match});n.frames=[]}
+       if(this.awaitSync&&!n.result){if(time-this.syncAt>700){n.send('sync',{match:n.match});this.syncAt=time}this.render();return}
+       const resync=()=>{
+        if(n.result?.state){
+         this.M=Timeline.restore(n.result.state);this.projection=null;n.frames=[]
+         this.onEvent({type:'matchover',winner:this.M.winner});return
+        }
+        this.awaitSync=true;this.syncAt=time;this.projection=null;n.send('sync',{match:n.match});n.frames=[]}
        for(let i=0;i<8&&n.frames.length&&this.M.phase!=='over';i++){
         const frame=n.frames.shift()
         if(frame.tick!==n.tick+1){resync();break}

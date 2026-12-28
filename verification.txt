@@ -1,0 +1,71 @@
+Running build.cjs
+Running check.cjs
+Client scripts, simulation parity, dash jump and attack buffer passed
+Double ring-out, time draw and interleaved first-to-one and first-to-three passed
+Running cinema.test.cjs
+1624 move ticks verified
+64 power frames used
+Clean passive states across the roster
+Running combat.test.cjs
+{ interrupted: 224, poses: 32 }
+{ rtt: 0, loss: 0, dropped: 0, snapshots: 0 }
+{ rtt: 0, loss: 2, dropped: 24, snapshots: 24 }
+{ rtt: 0, loss: 8, dropped: 96, snapshots: 96 }
+{ rtt: 50, loss: 0, dropped: 0, snapshots: 0 }
+{ rtt: 50, loss: 2, dropped: 24, snapshots: 24 }
+{ rtt: 50, loss: 8, dropped: 96, snapshots: 96 }
+{ rtt: 100, loss: 0, dropped: 0, snapshots: 0 }
+{ rtt: 100, loss: 2, dropped: 24, snapshots: 24 }
+{ rtt: 100, loss: 8, dropped: 96, snapshots: 94 }
+{ rtt: 150, loss: 0, dropped: 0, snapshots: 0 }
+{ rtt: 150, loss: 2, dropped: 24, snapshots: 24 }
+{ rtt: 150, loss: 8, dropped: 96, snapshots: 92 }
+{ rtt: 240, loss: 0, dropped: 0, snapshots: 0 }
+{ rtt: 240, loss: 2, dropped: 24, snapshots: 24 }
+{ rtt: 240, loss: 8, dropped: 96, snapshots: 50 }
+Running controller.test.cjs
+Controller mapping, analog movement, directional attacks, recovery, dodge, disconnects and network simulation passed
+Late chord, button swap, fixed menu confirm, dead zone and glyph checks passed
+Running disk.test.cjs
+Disk guards, failed settlement rollback, exactly-once retry and 50 duplicates passed
+Running identity.test.cjs
+56 move timelines, aerial inputs, passives and snapshots OK
+Running keyboard.test.cjs
+Keyboard capture, both layouts, alternate bindings, reload, conflicts, blur, write failure and reset passed
+Short presses delivered once at simulated 30/60/120/144 Hz
+Cross-player swaps, alternate promotion, number keys and saved gameplay passed
+Running parity.test.cjs
+{ frames: 20480, replays: 27, divergences: 0 }
+Running phase2.test.cjs
+32 walk-offs and intentional catches
+bounded prediction, independent server state and acknowledgement recovery OK
+Running phase3.test.cjs
+Both slots, 1–8 confirmations: identical views with one rebuild
+Mastery, challenge XP, title, mirror, exclusions and unavailable storage passed
+56 attack clips, contact frames, recovery and bounded instant replay passed
+Running prediction.test.cjs
+{ rtt: 0, corrections: 0, depth: 0, resyncs: 1 }
+{ rtt: 50, corrections: 0, depth: 0, resyncs: 1 }
+{ rtt: 100, corrections: 0, depth: 0, resyncs: 1 }
+{ rtt: 150, corrections: 0, depth: 0, resyncs: 1 }
+Running rage.test.cjs
+180 frozen ticks, mirror, replay, 600 active ticks, fade, KO, round reset, hitstun and both attack directions passed
+Running routes.test.cjs
+roof joey response hit at tick 31
+roof nick response hit at tick 38
+roof landon response hit at tick 43
+roof logan response hit at tick 105
+train joey response hit at tick 31
+train nick response hit at tick 38
+train landon response hit at tick 43
+train logan response hit at tick 105
+Running selection.test.cjs
+Menu and HUD harness passed • pause visibility CSS checked statically
+Running integration.cjs
+Account XP and restore, private room, preview, rematch, reconnect, stale input, rank gate, forfeit, backup, restore, restart, sessions, history, leaderboard and login passed
+Running test.cjs
+casual 1 1000 0
+casual 1 1000 0
+ranked 1 984 1
+ranked 1 1016 1
+All non-browser checks passed. Run balance.cjs and browser.test.cjs separately.
